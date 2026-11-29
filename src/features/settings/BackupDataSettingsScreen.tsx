@@ -1,3 +1,4 @@
+import { AppHeader } from '../../components/AppHeader';
 import { saveFile } from '../../lib/saveFile';
 import { formatTime } from '../../lib/dates';
 import { useState } from 'react';
@@ -128,14 +129,7 @@ export function BackupDataSettingsScreen({
 
   return (
     <IonPage>
-      <div className="page-header" style={{ display: 'flex', alignItems: 'center', padding: '16px 20px', gap: 12 }}>
-        {onBack && (
-          <button type="button" onClick={onBack} className="btn-icon" style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
-            <span className="material-symbols-rounded">arrow_back</span>
-          </button>
-        )}
-        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>{t('backup.title')}</h1>
-      </div>
+      <AppHeader title={t('backup.title')} onBack={onBack} />
 
       <IonContent className="shell-content">
         <div className="page-pad" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>

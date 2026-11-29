@@ -1,3 +1,4 @@
+import { useBackHandler } from '../../lib/backStack';
 import { formatDateTime } from '../../lib/dates';
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
@@ -29,6 +30,7 @@ export function NotificationInboxModal({
   onUnreadChange,
 }: NotificationInboxModalProps) {
   const { t } = useTranslation();
+  useBackHandler(isOpen, onClose);
   const [items, setItems] = useState<InboxItem[]>([]);
   const [loading, setLoading] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);

@@ -1,3 +1,4 @@
+import { useBackHandler } from '../../lib/backStack';
 import { useState, useEffect, useMemo } from 'react';
 import {
   IonButton,
@@ -33,6 +34,7 @@ export function ToolsScreen({
   const currency = activeBook?.currency ?? 'BDT';
 
   const [activeTab, setActiveTab] = useState<'zakat' | 'loan' | 'fdr_dps' | 'converter' | null>(null);
+  useBackHandler(activeTab !== null, () => setActiveTab(null));
 
   // --- 1. Zakat Calculator State ---
   const [zakatNisabStandard, setZakatNisabStandard] = useState<'silver' | 'gold'>('silver');

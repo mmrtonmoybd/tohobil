@@ -622,7 +622,9 @@
     "error": "An error occurred",
     "cancel": "Cancel",
     "edit": "Edit",
-    "sending": "Sending..."
+    "sending": "Sending...",
+    "screenErrorTitle": "This screen couldn't open",
+    "screenErrorBody": "Your data is safe. Go back and try again."
   },
   "vault": {
     "title": "Document Vault",

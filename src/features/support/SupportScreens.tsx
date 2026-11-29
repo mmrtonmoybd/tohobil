@@ -1,3 +1,4 @@
+import { useBackHandler } from '../../lib/backStack';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -164,6 +165,10 @@ export function SupportTicketsScreen({ onNew }: { onNew: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  useBackHandler(openId !== null, () => {
+    setOpenId(null);
+    setThread(null);
+  });
   const loadList = () =>
     api<{ data: Ticket[] }>('support/tickets')
       .then((res) => setTickets(res.data ?? []))

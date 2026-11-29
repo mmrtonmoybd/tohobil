@@ -1,3 +1,4 @@
+import { useBackHandler } from '../../lib/backStack';
 import { useState } from 'react';
 import { IonButton, IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/react';
 import { useTranslation } from 'react-i18next';
@@ -51,6 +52,7 @@ export function SettingsScreen({
   const [defaultAccount, setDefaultAccount] = useState<string>(() => getDefaultAccountId() ?? '');
   const homeLayout = useHomeLayout();
   const [aboutOpen, setAboutOpen] = useState(false);
+  useBackHandler(aboutOpen, () => setAboutOpen(false));
   const serverUrl = getApiBaseUrl();
 
   function handleDigits(value: 'auto' | 'bn' | 'en') {

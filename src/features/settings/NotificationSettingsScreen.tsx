@@ -1,3 +1,4 @@
+import { AppHeader } from '../../components/AppHeader';
 import { useState, useEffect } from 'react';
 import { IonPage, IonContent } from '@ionic/react';
 import { useTranslation } from 'react-i18next';
@@ -110,14 +111,7 @@ export function NotificationSettingsScreen({
 
   return (
     <IonPage>
-      <div className="page-header" style={{ display: 'flex', alignItems: 'center', padding: '16px 20px', gap: 12 }}>
-        {onBack && (
-          <button type="button" onClick={onBack} className="btn-icon" style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
-            <span className="material-symbols-rounded">arrow_back</span>
-          </button>
-        )}
-        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>{t('notifications.title')}</h1>
-      </div>
+      <AppHeader title={t('notifications.title')} onBack={onBack} />
 
       <IonContent className="shell-content">
         <div className="page-pad" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>

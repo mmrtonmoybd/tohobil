@@ -1,3 +1,4 @@
+import { useBackHandler } from '../../lib/backStack';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +22,7 @@ export function AccountStatement({
   onToast: (message: string) => void;
 }) {
   const { t, i18n } = useTranslation();
+  useBackHandler(true, onClose);
   const bookId = useMoney((s) => s.bookId);
   const refresh = useMoney((s) => s.refresh);
   const [rows, setRows] = useState<TransactionRow[] | null>(null);

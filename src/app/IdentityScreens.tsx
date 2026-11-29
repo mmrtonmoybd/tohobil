@@ -1,5 +1,6 @@
 import { saveFile } from '../lib/saveFile';
 import logoUrl from '../assets/logo.svg';
+import { AppHeader } from '../components/AppHeader';
 import { formatDate } from '../lib/dates';
 import { useState, useEffect } from 'react';
 import { IonButton, IonContent, IonModal, IonPage, IonSpinner } from '@ionic/react';
@@ -865,7 +866,8 @@ export function ProfileScreen({
 
   return (
     <IonPage>
-      <IonContent className="identity-content">
+      <AppHeader title={t('identity.profile')} />
+      <IonContent className="shell-content profile-content">
         <div className="identity-container profile-container">
           <div className="profile-header-card">
             <div className="profile-avatar-wrap">

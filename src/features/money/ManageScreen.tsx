@@ -27,9 +27,12 @@ const accountTypes = [
 export function ManageScreen({
   kind,
   onToast,
+  addRequest = 0,
 }: {
   kind: Kind;
   onToast: (message: string) => void;
+  /** Increments each time the top bar's "+" is tapped. */
+  addRequest?: number;
 }) {
   const { t, i18n } = useTranslation();
   const books = useMoney((s) => s.books),
@@ -226,31 +229,13 @@ export function ManageScreen({
       setError(t('money.error'));
     }
   };
+  const [handledAdd, setHandledAdd] = useState(addRequest);
+  if (addRequest !== handledAdd) {
+    setHandledAdd(addRequest);
+    open(kind === 'books' ? 'book' : kind === 'accounts' ? 'account' : 'category');
+  }
   return (
     <div>
-      <div className="screen-title-row">
-        <h1 className="page-heading">{t(`more.${kind}`)}</h1>
-        <button
-          className="primary-button compact-button"
-          onClick={() =>
-            open(
-              kind === 'books'
-                ? 'book'
-                : kind === 'accounts'
-                  ? 'account'
-                  : 'category',
-            )
-          }
-        >
-          {t(
-            kind === 'books'
-              ? 'money.newBook'
-              : kind === 'accounts'
-                ? 'money.newAccount'
-                : 'money.newCategory',
-          )}
-        </button>
-      </div>
       {kind === 'books' && sharedBooksEnabled && invitations.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
           {invitations.map((inv) => (

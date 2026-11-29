@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMediaQuery } from '../../lib/useMediaQuery';
+import { useBackHandler } from '../../lib/backStack';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Share } from '@capacitor/share';
@@ -215,7 +216,8 @@ export function DebtsScreen({
       return;
     }
     setPersonId(null);
-  };
+  };  useBackHandler(Boolean(form || debtId || personId), back);
+
   const save = async () => {
     if (saving || !bookId) return;
     setSaving(true);
@@ -358,380 +360,429 @@ export function DebtsScreen({
     </div>
   );
   const formView = form ? (
-    <section className="surface-card debt-form">
-      <h1 className="page-heading">
-        {t(
-          form === 'person'
-            ? editingPerson
-              ? 'debtFlow.editPerson'
-              : 'debtFlow.addPerson'
-            : form === 'debt'
-              ? 'debtFlow.addDebt'
-              : form === 'details'
-                ? 'debtFlow.editDetails'
-                : action === 'more'
-                  ? 'debtFlow.more'
-                  : 'debtFlow.payment',
-        )}
-      </h1>
-      {form === 'person' ? (
-        <>
-          <label>
-            {t('debtFlow.name')}
-            <input
-              value={name}
-              maxLength={100}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <label>
-            {t('debtFlow.phone')}
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder={t('debtFlow.phoneHint')}
-            />
-          </label>
-          <label>
-            {t('debtFlow.note')}
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
-        </>
-      ) : form === 'debt' ? (
-        <>
-          <label>
-            {t('debtFlow.person')}
-            <select
-              value={personId ?? ''}
-              onChange={(e) => setPersonId(e.target.value)}
-            >
-              {people.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('debtFlow.direction')}
-            <select
-              value={direction}
-              onChange={(e) => setDirection(e.target.value as typeof direction)}
-            >
-              <option value="receivable">{t('home.receivable')}</option>
-              <option value="payable">{t('home.payable')}</option>
-            </select>
-          </label>
-          <label>
-            {t('debtFlow.amount')}
-            <input
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-          </label>
-          <label>
-            {t('debtFlow.date')}
-            <input
-              type="date"
-              value={when}
-              onChange={(e) => setWhen(e.target.value)}
-            />
-          </label>
-          <label>
-            {t('debtFlow.dueDate')}
-            <input
-              type="date"
-              value={due}
-              onChange={(e) => setDue(e.target.value)}
-            />
-          </label>
-          <label>
-            {t('debtFlow.interestRate')}
-            <input
-              inputMode="decimal"
-              value={rate}
-              onChange={(e) => setRate(e.target.value)}
-              placeholder={t('debtFlow.optional')}
-            />
-          </label>
-          <label>
-            {t('debtFlow.installments')}
-            <input
-              inputMode="numeric"
-              min="1"
-              max="120"
-              value={installments}
-              onChange={(e) => setInstallments(e.target.value)}
-              placeholder={t('debtFlow.optional')}
-            />
-          </label>
-          {!!installments && (
+    <>
+      <div className="app-bar">
+        <button
+          type="button"
+          className="app-bar-back"
+          onClick={back}
+          aria-label={t('feature.back')}
+        >
+          <span className="material-symbols-rounded">arrow_back</span>
+        </button>
+        <h1 className="page-heading">
+          {t(
+            form === 'person'
+              ? editingPerson
+                ? 'debtFlow.editPerson'
+                : 'debtFlow.addPerson'
+              : form === 'debt'
+                ? 'debtFlow.addDebt'
+                : form === 'details'
+                  ? 'debtFlow.editDetails'
+                  : action === 'more'
+                    ? 'debtFlow.more'
+                    : 'debtFlow.payment',
+          )}
+        </h1>
+      </div>
+      <section className="surface-card debt-form">
+        {form === 'person' ? (
+          <>
             <label>
-              {t('debtFlow.firstDue')}
+              {t('debtFlow.name')}
               <input
-                type="date"
-                value={firstDue}
-                onChange={(e) => setFirstDue(e.target.value)}
+                value={name}
+                maxLength={100}
+                onChange={(e) => setName(e.target.value)}
               />
             </label>
-          )}
-          <label>
-            {t('debtFlow.account')}
-            <select
-              value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-            >
-              <option value="">{t('debtFlow.recordOnly')}</option>
-              {activeAccounts.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name === 'cash' ? t('money.cashInHand') : x.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('debtFlow.note')}
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
-        </>
-      ) : form === 'details' ? (
-        <>
-          <label>
-            {t('debtFlow.dueDate')}
-            <input
-              type="date"
-              value={due}
-              onChange={(e) => setDue(e.target.value)}
-            />
-          </label>
-          <label>
-            {t('debtFlow.note')}
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
-        </>
-      ) : (
-        <>
-          <p>
-            {currentDebt?.person_name} ·{' '}
-            {t(`debtFlow.${currentDebt?.direction}`)}
+            <label>
+              {t('debtFlow.phone')}
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder={t('debtFlow.phoneHint')}
+              />
+            </label>
+            <label>
+              {t('debtFlow.note')}
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+          </>
+        ) : form === 'debt' ? (
+          <>
+            <label>
+              {t('debtFlow.person')}
+              <select
+                value={personId ?? ''}
+                onChange={(e) => setPersonId(e.target.value)}
+              >
+                {people.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('debtFlow.direction')}
+              <select
+                value={direction}
+                onChange={(e) =>
+                  setDirection(e.target.value as typeof direction)
+                }
+              >
+                <option value="receivable">{t('home.receivable')}</option>
+                <option value="payable">{t('home.payable')}</option>
+              </select>
+            </label>
+            <label>
+              {t('debtFlow.amount')}
+              <input
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+            </label>
+            <label>
+              {t('debtFlow.date')}
+              <input
+                type="date"
+                value={when}
+                onChange={(e) => setWhen(e.target.value)}
+              />
+            </label>
+            <label>
+              {t('debtFlow.dueDate')}
+              <input
+                type="date"
+                value={due}
+                onChange={(e) => setDue(e.target.value)}
+              />
+            </label>
+            <label>
+              {t('debtFlow.interestRate')}
+              <input
+                inputMode="decimal"
+                value={rate}
+                onChange={(e) => setRate(e.target.value)}
+                placeholder={t('debtFlow.optional')}
+              />
+            </label>
+            <label>
+              {t('debtFlow.installments')}
+              <input
+                inputMode="numeric"
+                min="1"
+                max="120"
+                value={installments}
+                onChange={(e) => setInstallments(e.target.value)}
+                placeholder={t('debtFlow.optional')}
+              />
+            </label>
+            {!!installments && (
+              <label>
+                {t('debtFlow.firstDue')}
+                <input
+                  type="date"
+                  value={firstDue}
+                  onChange={(e) => setFirstDue(e.target.value)}
+                />
+              </label>
+            )}
+            <label>
+              {t('debtFlow.account')}
+              <select
+                value={accountId}
+                onChange={(e) => setAccountId(e.target.value)}
+              >
+                <option value="">{t('debtFlow.recordOnly')}</option>
+                {activeAccounts.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name === 'cash' ? t('money.cashInHand') : x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('debtFlow.note')}
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+          </>
+        ) : form === 'details' ? (
+          <>
+            <label>
+              {t('debtFlow.dueDate')}
+              <input
+                type="date"
+                value={due}
+                onChange={(e) => setDue(e.target.value)}
+              />
+            </label>
+            <label>
+              {t('debtFlow.note')}
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+          </>
+        ) : (
+          <>
+            <p>
+              {currentDebt?.person_name} ·{' '}
+              {t(`debtFlow.${currentDebt?.direction}`)}
+            </p>
+            <label>
+              {t('debtFlow.amount')}
+              <input
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+            </label>
+            <label>
+              {t('debtFlow.date')}
+              <input
+                type="date"
+                value={when}
+                onChange={(e) => setWhen(e.target.value)}
+              />
+            </label>
+            <label>
+              {t('debtFlow.account')}
+              <select
+                value={accountId}
+                onChange={(e) => setAccountId(e.target.value)}
+              >
+                <option value="">{t('debtFlow.recordOnly')}</option>
+                {activeAccounts.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name === 'cash' ? t('money.cashInHand') : x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('debtFlow.note')}
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+          </>
+        )}
+        {error && (
+          <p role="alert" className="form-error">
+            {error}
           </p>
-          <label>
-            {t('debtFlow.amount')}
-            <input
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-          </label>
-          <label>
-            {t('debtFlow.date')}
-            <input
-              type="date"
-              value={when}
-              onChange={(e) => setWhen(e.target.value)}
-            />
-          </label>
-          <label>
-            {t('debtFlow.account')}
-            <select
-              value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-            >
-              <option value="">{t('debtFlow.recordOnly')}</option>
-              {activeAccounts.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name === 'cash' ? t('money.cashInHand') : x.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('debtFlow.note')}
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
-        </>
-      )}
-      {error && (
-        <p role="alert" className="form-error">
-          {error}
-        </p>
-      )}
-      <button
-        className="primary-button"
-        disabled={saving}
-        onClick={() => void save()}
-      >
-        {t('money.save')}
-      </button>
-    </section>
-  ) : debtId && currentDebt ? (
-    <>
-      <div className="debt-detail-hero">
-        <small>{currentDebt.person_name}</small>
-        <h1>{money(currentDebt.outstanding)}</h1>
-        <p>
-          {currentDebt.outstanding
-            ? t(
-                currentDebt.direction === 'receivable'
-                  ? 'debtFlow.owesYou'
-                  : 'debtFlow.youOwe',
-                { name: currentDebt.person_name },
-              )
-            : t('debtFlow.settledStatus')}
-        </p>
-        {currentDebt.overdue && (
-          <b className="debt-overdue">{t('debtFlow.overdue')}</b>
-        )}
-      </div>
-      <div className="debt-actions">
-        <button
-          onClick={() => openEventForm('payment')}
-          disabled={!currentDebt.outstanding}
-        >
-          {t(
-            currentDebt.direction === 'receivable'
-              ? 'debtFlow.received'
-              : 'debtFlow.paid',
-          )}
-        </button>
-        <button
-          onClick={() => openEventForm('more')}
-          disabled={!!currentDebt.settled_at}
-        >
-          {t(
-            currentDebt.direction === 'receivable'
-              ? 'debtFlow.gaveMore'
-              : 'debtFlow.tookMore',
-          )}
-        </button>
-        <button
-          onClick={() => void remind()}
-          disabled={!currentDebt.outstanding}
-        >
-          {t('debtFlow.remind')}
-        </button>
-      </div>
-      <div className="debt-facts surface-card">
-        <div>
-          <span>{t('debtFlow.principal')}</span>
-          <strong>{money(currentDebt.principal)}</strong>
-        </div>
-        <div>
-          <span>{t('debtFlow.interest')}</span>
-          <strong>{money(currentDebt.interest)}</strong>
-        </div>
-        <div>
-          <span>{t('debtFlow.dueDate')}</span>
-          <strong>
-            {currentDebt.due_date
-              ? date(currentDebt.due_date)
-              : t('debtFlow.noDueDate')}
-          </strong>
-        </div>
-        <div>
-          <span>{t('debtFlow.interestRate')}</span>
-          <strong>{minorToInput(currentDebt.interest_rate_bps, 'USD')}%</strong>
-        </div>
-      </div>
-      {Capacitor.isNativePlatform() && (
-        <p className="debt-reminder-explainer">
-          {t('debtFlow.reminderExplanation')}
-        </p>
-      )}
-      <div className="debt-secondary-actions">
-        <button onClick={openDetailsForm}>{t('debtFlow.editDetails')}</button>
-        {Capacitor.isNativePlatform() && (
-          <button onClick={() => void enableReminders()}>
-            {t('debtFlow.enableReminders')}
-          </button>
         )}
         <button
-          onClick={() => void writeOff()}
-          disabled={!currentDebt.outstanding}
+          className="primary-button"
+          disabled={saving}
+          onClick={() => void save()}
         >
-          {t('debtFlow.writeOff')}
+          {t('money.save')}
         </button>
-      </div>
-      {error && (
-        <p role="alert" className="form-error">
-          {error}
-        </p>
-      )}
-      {!!detail?.installments.length && (
-        <>
-          <h2 className="section-title">{t('debtFlow.schedule')}</h2>
-          <div className="surface-card debt-list">
-            {detail.installments.map((x: DebtInstallment, index: number) => (
-              <div className="debt-installment" key={x.id}>
-                <div>
-                  <strong>
-                    {t('debtFlow.installmentNumber', {
-                      number: index + 1,
-                    })}
-                  </strong>
-                  <small>
-                    {date(x.due_date)} · {money(x.paid_amount)} /{' '}
-                    {money(x.amount)}
-                  </small>
-                </div>
-                <button
-                  disabled={
-                    x.paid_amount >= x.amount || !currentDebt.outstanding
-                  }
-                  onClick={() =>
-                    openEventForm(
-                      'payment',
-                      addMinor(x.amount - x.paid_amount, currentDebt.interest),
-                    )
-                  }
-                >
-                  {x.paid_amount >= x.amount
-                    ? t('debtFlow.paidStatus')
-                    : currentDebt.settled_at
-                      ? t('debtFlow.waived')
-                      : t('debtFlow.markPaid')}
-                </button>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-      <h2 className="section-title">{t('debtFlow.timeline')}</h2>
-      <div className="surface-card debt-list">
-        {detail?.entries.map((x) => (
-          <div className="debt-event" key={x.id}>
-            <span className="material-symbols-rounded">
-              {x.kind === 'write_off'
-                ? 'cancel'
-                : x.kind === 'lend' || x.kind === 'repay'
-                  ? 'north_east'
-                  : 'south_west'}
-            </span>
-            <div>
-              <strong>{t(`debtFlow.events.${x.kind}`)}</strong>
-              <small>
-                {date(x.occurred_at)} ·{' '}
-                {x.account_name
-                  ? x.account_name === 'cash'
-                    ? t('money.cashInHand')
-                    : x.account_name
-                  : t('debtFlow.recordOnly')}
-                {x.note ? ` · ${x.note}` : ''}
-              </small>
-            </div>
-            <b>{money(x.amount)}</b>
-          </div>
-        ))}
-      </div>
+      </section>
     </>
   ) : null;
+  const debtView =
+    debtId && currentDebt ? (
+      <>
+        <div className="app-bar">
+          <button
+            type="button"
+            className="app-bar-back"
+            onClick={back}
+            aria-label={t('feature.back')}
+          >
+            <span className="material-symbols-rounded">arrow_back</span>
+          </button>
+          <h1 className="page-heading">{currentDebt.person_name}</h1>
+        </div>
+        <div className="debt-detail-hero">
+          <small>{currentDebt.person_name}</small>
+          <h1>{money(currentDebt.outstanding)}</h1>
+          <p>
+            {currentDebt.outstanding
+              ? t(
+                  currentDebt.direction === 'receivable'
+                    ? 'debtFlow.owesYou'
+                    : 'debtFlow.youOwe',
+                  { name: currentDebt.person_name },
+                )
+              : t('debtFlow.settledStatus')}
+          </p>
+          {currentDebt.overdue && (
+            <b className="debt-overdue">{t('debtFlow.overdue')}</b>
+          )}
+        </div>
+        <div className="debt-actions">
+          <button
+            onClick={() => openEventForm('payment')}
+            disabled={!currentDebt.outstanding}
+          >
+            {t(
+              currentDebt.direction === 'receivable'
+                ? 'debtFlow.received'
+                : 'debtFlow.paid',
+            )}
+          </button>
+          <button
+            onClick={() => openEventForm('more')}
+            disabled={!!currentDebt.settled_at}
+          >
+            {t(
+              currentDebt.direction === 'receivable'
+                ? 'debtFlow.gaveMore'
+                : 'debtFlow.tookMore',
+            )}
+          </button>
+          <button
+            onClick={() => void remind()}
+            disabled={!currentDebt.outstanding}
+          >
+            {t('debtFlow.remind')}
+          </button>
+        </div>
+        <div className="debt-facts surface-card">
+          <div>
+            <span>{t('debtFlow.principal')}</span>
+            <strong>{money(currentDebt.principal)}</strong>
+          </div>
+          <div>
+            <span>{t('debtFlow.interest')}</span>
+            <strong>{money(currentDebt.interest)}</strong>
+          </div>
+          <div>
+            <span>{t('debtFlow.dueDate')}</span>
+            <strong>
+              {currentDebt.due_date
+                ? date(currentDebt.due_date)
+                : t('debtFlow.noDueDate')}
+            </strong>
+          </div>
+          <div>
+            <span>{t('debtFlow.interestRate')}</span>
+            <strong>
+              {minorToInput(currentDebt.interest_rate_bps, 'USD')}%
+            </strong>
+          </div>
+        </div>
+        {Capacitor.isNativePlatform() && (
+          <p className="debt-reminder-explainer">
+            {t('debtFlow.reminderExplanation')}
+          </p>
+        )}
+        <div className="debt-secondary-actions">
+          <button onClick={openDetailsForm}>{t('debtFlow.editDetails')}</button>
+          {Capacitor.isNativePlatform() && (
+            <button onClick={() => void enableReminders()}>
+              {t('debtFlow.enableReminders')}
+            </button>
+          )}
+          <button
+            onClick={() => void writeOff()}
+            disabled={!currentDebt.outstanding}
+          >
+            {t('debtFlow.writeOff')}
+          </button>
+        </div>
+        {error && (
+          <p role="alert" className="form-error">
+            {error}
+          </p>
+        )}
+        {!!detail?.installments.length && (
+          <>
+            <h2 className="section-title">{t('debtFlow.schedule')}</h2>
+            <div className="surface-card debt-list">
+              {detail.installments.map((x: DebtInstallment, index: number) => (
+                <div className="debt-installment" key={x.id}>
+                  <div>
+                    <strong>
+                      {t('debtFlow.installmentNumber', {
+                        number: index + 1,
+                      })}
+                    </strong>
+                    <small>
+                      {date(x.due_date)} · {money(x.paid_amount)} /{' '}
+                      {money(x.amount)}
+                    </small>
+                  </div>
+                  <button
+                    disabled={
+                      x.paid_amount >= x.amount || !currentDebt.outstanding
+                    }
+                    onClick={() =>
+                      openEventForm(
+                        'payment',
+                        addMinor(
+                          x.amount - x.paid_amount,
+                          currentDebt.interest,
+                        ),
+                      )
+                    }
+                  >
+                    {x.paid_amount >= x.amount
+                      ? t('debtFlow.paidStatus')
+                      : currentDebt.settled_at
+                        ? t('debtFlow.waived')
+                        : t('debtFlow.markPaid')}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        <h2 className="section-title">{t('debtFlow.timeline')}</h2>
+        <div className="surface-card debt-list">
+          {detail?.entries.map((x) => (
+            <div className="debt-event" key={x.id}>
+              <span className="material-symbols-rounded">
+                {x.kind === 'write_off'
+                  ? 'cancel'
+                  : x.kind === 'lend' || x.kind === 'repay'
+                    ? 'north_east'
+                    : 'south_west'}
+              </span>
+              <div>
+                <strong>{t(`debtFlow.events.${x.kind}`)}</strong>
+                <small>
+                  {date(x.occurred_at)} ·{' '}
+                  {x.account_name
+                    ? x.account_name === 'cash'
+                      ? t('money.cashInHand')
+                      : x.account_name
+                    : t('debtFlow.recordOnly')}
+                  {x.note ? ` · ${x.note}` : ''}
+                </small>
+              </div>
+              <b>{money(x.amount)}</b>
+            </div>
+          ))}
+        </div>
+      </>
+    ) : null;
   const detailView = person ? (
     <>
       <div className="screen-title-row app-bar">
         {!wide && (
-          <button type="button" className="app-bar-back" onClick={back} aria-label={t('feature.back')}>
+          <button
+            type="button"
+            className="app-bar-back"
+            onClick={back}
+            aria-label={t('feature.back')}
+          >
             <span className="material-symbols-rounded">arrow_back</span>
           </button>
         )}
@@ -894,18 +945,14 @@ export function DebtsScreen({
   );
   return (
     <div className="page-pad debts-screen">
-      {form && (
-        <button className="text-button debt-back" onClick={back}>
-          <span className="material-symbols-rounded">arrow_back</span>
-          {t('feature.back')}
-        </button>
-      )}
       {wide ? (
         <div className="two-pane">
           <div className="pane-list">{listView}</div>
           <div className="pane-detail">
             {form ? (
               formView
+            ) : debtView ? (
+              debtView
             ) : personId && person ? (
               detailView
             ) : (
@@ -918,6 +965,8 @@ export function DebtsScreen({
         </div>
       ) : form ? (
         formView
+      ) : debtView ? (
+        debtView
       ) : personId && person ? (
         detailView
       ) : (

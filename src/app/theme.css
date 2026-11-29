@@ -16,6 +16,22 @@
   --space: 16px;
   --shadow: 0 7px 24px rgba(29, 46, 87, 0.05);
 }
+/* Older screens use these names; map them onto the theme so they follow
+   dark mode and the accent presets. */
+:root {
+  --app-primary: var(--brand-a);
+  --app-accent: var(--brand-a);
+  --app-brand: var(--brand-a);
+  --app-primary-light: color-mix(in srgb, var(--brand-a) 15%, var(--app-card));
+  --app-primary-bg: color-mix(in srgb, var(--brand-a) 10%, var(--app-card));
+  --app-accent-soft: color-mix(in srgb, var(--brand-a) 12%, var(--app-card));
+  --app-danger: #e11d48;
+  --muted: var(--app-muted);
+  --app-surface: var(--app-card);
+  --app-card-bg: var(--app-card);
+  --app-card-elevated: var(--app-card);
+  --app-surface-variant: color-mix(in srgb, var(--app-text) 5%, var(--app-card));
+}
 :root[data-accent='ocean'] {
   --brand-a: #0ea5e9;
   --brand-b: #6366f1;
@@ -113,12 +129,34 @@ ion-tab-button .material-symbols-rounded {
 ion-tab-button.tab-selected .material-symbols-rounded {
   font-variation-settings: 'FILL' 1;
 }
+/* Sub-page top app bar. Ionic already pads the first toolbar in a header
+   for the status bar (--ion-safe-area-top), so no extra top padding here. */
 ion-toolbar {
   --background: var(--app-bg);
   --color: var(--app-text);
   --border-width: 0;
-  --padding-top: env(safe-area-inset-top);
-  --min-height: calc(56px + env(safe-area-inset-top));
+  --min-height: 64px;
+  --padding-start: 4px;
+  --padding-end: 8px;
+}
+ion-header.header-md,
+ion-header.header-ios {
+  box-shadow: none !important;
+  border-bottom: 1px solid var(--app-border);
+}
+ion-header.header-md::after {
+  display: none;
+}
+ion-toolbar ion-title {
+  font-size: 20px;
+  font-weight: 600;
+  padding-inline: 8px;
+}
+ion-toolbar ion-button {
+  --color: var(--app-text);
+  --padding-start: 10px;
+  --padding-end: 10px;
+  min-height: 48px;
 }
 ion-header {
   box-shadow: none;
@@ -959,7 +997,8 @@ ion-tab-button {
   line-height: 1.4;
 }
 .quick-sheet {
-  padding: 16px 20px calc(30px + env(safe-area-inset-bottom));
+  /* Full-height sheet on phones: keep the title below the status bar. */
+  padding: calc(16px + env(safe-area-inset-top)) 20px calc(30px + env(safe-area-inset-bottom));
   max-width: 700px;
   margin: auto;
 }
@@ -3701,6 +3740,7 @@ input[type='checkbox']:focus-visible {
 }
 .is-scrolled .app-bar {
   background: color-mix(in srgb, var(--brand-a) 7%, var(--app-bg));
+  color: var(--app-text);
   box-shadow: 0 1px 0 var(--app-border);
 }
 .app-bar .page-heading {
@@ -3756,4 +3796,26 @@ input[type='checkbox']:focus-visible {
   border-radius: 20px;
   font-size: 14px;
   white-space: nowrap;
+}
+.screen-error {
+  min-height: 70vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+.screen-error .material-symbols-rounded {
+  font-size: 48px;
+  color: #f43f5e;
+}
+.screen-error h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.screen-error p {
+  margin: 0 0 8px;
+  color: var(--app-muted);
 }

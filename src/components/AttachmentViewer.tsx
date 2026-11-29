@@ -1,3 +1,4 @@
+import { useBackHandler } from '../lib/backStack';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveFile } from '../lib/saveFile';
@@ -20,6 +21,7 @@ export function AttachmentViewer({
   onDelete,
 }: AttachmentViewerProps) {
   const { t } = useTranslation();
+  useBackHandler(isOpen, onClose);
   const [index, setIndex] = useState(initialIndex);
   const [currentSrc, setCurrentSrc] = useState<string>('');
   const [loading, setLoading] = useState(true);

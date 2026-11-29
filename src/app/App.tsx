@@ -13,7 +13,6 @@ import {
   IonContent,
   IonRefresher,
   IonRefresherContent,
-  IonHeader,
   IonModal,
   IonPage,
   IonRouterOutlet,
@@ -21,9 +20,7 @@ import {
   IonTabBar,
   IonTabButton,
   IonTabs,
-  IonTitle,
   IonToast,
-  IonToolbar,
   setupIonicReact,
 } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
@@ -61,6 +58,9 @@ import { AppLockOverlay } from '../features/security/AppLockOverlay';
 import { InAppReviewModal } from '../features/polish/InAppReviewModal';
 import { InAppUpdateBanner } from '../features/polish/InAppUpdateBanner';
 import { FeedbackScreen, HelpScreen, SupportTicketsScreen } from '../features/support/SupportScreens';
+import { AppHeader } from '../components/AppHeader';
+import { runTopBackHandler } from '../lib/backStack';
+import { ScreenErrorBoundary } from '../components/ScreenErrorBoundary';
 import { PushPermissionSheet } from '../features/notifications/PushPermissionSheet';
 import { QuickSetup } from '../features/onboarding/QuickSetup';
 import { needsQuickSetup, resetQuickSetup } from '../features/onboarding/quickSetupState';
@@ -87,6 +87,8 @@ import { useMoney } from '../features/money/store';
 setupIonicReact({
   mode: Capacitor.getPlatform() === 'ios' ? 'ios' : 'md',
   rippleEffect: true,
+  // Android back is handled once, in Shell (modals, screen layers, tabs).
+  hardwareBackButton: false,
 });
 type Accent = 'teal' | 'ocean' | 'violet' | 'sunset' | 'forest';
 type Theme = 'system' | 'light' | 'dark';
@@ -113,6 +115,18 @@ const moreItems = [
   ['feedback', 'feedback', '#f97316'],
   ['support', 'support_agent', '#0ea5e9'],
 ] as const;
+const TAB_SCREENS: Record<string, string> = {
+  home: '/tabs/home',
+  transactions: '/tabs/transactions',
+  debts: '/tabs/debts',
+  people: '/tabs/debts',
+  more: '/tabs/more',
+};
+/** Where a tohobil://<screen> link opens. Unknown names open More, never a blank page. */
+function screenPath(screen: string): string {
+  if (TAB_SCREENS[screen]) return TAB_SCREENS[screen];
+  return moreItems.some(([item]) => item === screen) ? `/tabs/more/${encodeURIComponent(screen)}` : '/tabs/more';
+}
 const moreGroups = [
   { title: 'groupEveryday', keys: ['accounts', 'people', 'budgets', 'goals', 'bills', 'reports'] },
   { title: 'groupExtra', keys: ['tools', 'assets', 'documents', 'categories', 'books'] },
@@ -150,32 +164,8 @@ function PullToSync() {
     </IonRefresher>
   );
 }
-function PageHeader({
-  title,
-  back = false,
-}: {
-  title: string;
-  back?: boolean;
-}) {
-  const navigate = useNavigate();
-  const { t } = useTranslation();
-  return (
-    <IonHeader>
-      <IonToolbar>
-        {back && (
-          <IonButton
-            slot="start"
-            fill="clear"
-            aria-label={t('a11y.back')}
-            onClick={() => navigate(-1)}
-          >
-            <span className="material-symbols-rounded">arrow_back</span>
-          </IonButton>
-        )}
-        <IonTitle>{title}</IonTitle>
-      </IonToolbar>
-    </IonHeader>
-  );
+function PageHeader({ title, back = false }: { title: string; back?: boolean }) {
+  return <AppHeader title={title} back={back} />;
 }
 function Home({
   onAdd,
@@ -310,6 +300,7 @@ function Detail({
   onUpdate: (user: User) => void;
   onLogout: () => void;
 }) {
+  const [manageAdd, setManageAdd] = useState(0);
   const { t } = useTranslation();
   const navigate = useNavigate();
   const entry = moreItems.find(([key]) => key === item);
@@ -336,6 +327,26 @@ function Detail({
       </IonContent>
     </IonPage>
   );
+  // People and Dena-Paona are the same screen; show it in its own tab.
+  if (item === 'people') return <Navigate to="/tabs/debts" replace />;
+  if (item === 'accounts' || item === 'books' || item === 'categories')
+    return (
+      <IonPage>
+        <AppHeader
+          title={label}
+          actions={
+            <IonButton fill="clear" aria-label={t(item === 'books' ? 'money.newBook' : item === 'accounts' ? 'money.newAccount' : 'money.newCategory')} onClick={() => setManageAdd((n) => n + 1)}>
+              <span className="material-symbols-rounded">add</span>
+            </IonButton>
+          }
+        />
+        <IonContent className="shell-content">
+          <div className="page-pad">
+            <ManageScreen kind={item} onToast={onToast} addRequest={manageAdd} />
+          </div>
+        </IonContent>
+      </IonPage>
+    );
   if (item === 'help') return subPage(<HelpScreen onFeedback={() => navigate('/tabs/more/feedback')} />);
   if (item === 'feedback') return subPage(<FeedbackScreen onToast={onToast} onSent={() => navigate('/tabs/more/support', { replace: true })} />);
   if (item === 'support') return subPage(<SupportTicketsScreen onNew={() => navigate('/tabs/more/feedback')} />);
@@ -391,6 +402,7 @@ function DetailRoute({
 }) {
   const { item } = useParams();
   return (
+    <ScreenErrorBoundary resetKey={item ?? ''}>
     <Detail
       item={item ?? ''}
       theme={theme}
@@ -402,6 +414,7 @@ function DetailRoute({
       onUpdate={onUpdate}
       onLogout={onLogout}
     />
+    </ScreenErrorBoundary>
   );
 }
 function Shell({user,onUpdate,onLogout}:{user:User;onUpdate:(user:User)=>void;onLogout:()=>void}) {
@@ -426,7 +439,7 @@ function Shell({user,onUpdate,onLogout}:{user:User;onUpdate:(user:User)=>void;on
     void trackPushOpened(payload.campaign_id ? Number(payload.campaign_id) : undefined);
     if (payload.action_type === 'screen' && payload.action_value?.startsWith('tohobil://')) {
       const screen = payload.action_value.slice('tohobil://'.length).split('?')[0];
-      navigate(screen === 'home' ? '/tabs/home' : `/tabs/more/${encodeURIComponent(screen)}`);
+      navigate(screenPath(screen));
     } else if (payload.action_type === 'url' && payload.action_value?.startsWith('https://')) {
       window.open(payload.action_value, '_blank', 'noopener,noreferrer');
     }
@@ -507,11 +520,10 @@ function Shell({user,onUpdate,onLogout}:{user:User;onUpdate:(user:User)=>void;on
           if (url?.startsWith('https://')) window.open(url, '_blank', 'noopener,noreferrer');
           return;
         }
-        if (target.hostname !== 'add' && target.hostname !== 'home') {
-          navigate(`/tabs/more/${encodeURIComponent(target.hostname)}`);
+        if (target.hostname !== 'add') {
+          navigate(screenPath(target.hostname));
           return;
         }
-        if (target.hostname === 'home') { navigate('/tabs/home'); return; }
       }
       if (data.url.includes('tohobil://add?action=proof')) {
         navigate('/tabs/more/documents');
@@ -548,13 +560,24 @@ function Shell({user,onUpdate,onLogout}:{user:User;onUpdate:(user:User)=>void;on
     if (!Capacitor.isNativePlatform()) return;
     let lastBack = 0;
     let listener: { remove: () => Promise<void> } | undefined;
+    let disposed = false;
     void CapacitorApp.addListener('backButton', () => {
+      // Topmost Ionic modal or sheet first, then in-screen layers.
+      const modals = document.querySelectorAll<HTMLIonModalElement>('ion-modal.show-modal');
+      const topModal = modals[modals.length - 1];
+      if (topModal) {
+        void topModal.dismiss();
+        return;
+      }
       if (quickAdd) {
         setQuickAdd(false);
         return;
       }
+      if (runTopBackHandler()) return;
       if (location.pathname.startsWith('/tabs/more/')) {
-        navigate(-1);
+        // Deep links and notifications open sub-pages with no history behind them.
+        if (window.history.length > 1 && window.history.state?.idx > 0) navigate(-1);
+        else navigate('/tabs/more', { replace: true });
         return;
       }
       if (location.pathname !== '/tabs/home') {
@@ -569,9 +592,12 @@ function Shell({user,onUpdate,onLogout}:{user:User;onUpdate:(user:User)=>void;on
       lastBack = now;
       setExitHint(true);
     }).then((v) => {
-      listener = v;
+      // The effect may already be cleaned up by the time the listener exists.
+      if (disposed) void v.remove();
+      else listener = v;
     });
     return () => {
+      disposed = true;
       void listener?.remove();
     };
   }, [quickAdd, location.pathname, navigate]);

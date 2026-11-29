@@ -1,3 +1,4 @@
+import { AppHeader } from '../../components/AppHeader';
 import { formatDate } from '../../lib/dates';
 import React, { useState, useEffect } from 'react';
 import { IonPage, IonContent } from '@ionic/react';
@@ -63,8 +64,8 @@ export function SecuritySettingsScreen({
       if (res.biometryType) setBiometryType(res.biometryType);
     });
 
-    api<SessionItem[]>('me/sessions')
-      .then((data) => setSessions(data))
+    api<{ sessions?: SessionItem[] } | SessionItem[]>('me/sessions')
+      .then((data) => setSessions(Array.isArray(data) ? data : (data.sessions ?? [])))
       .catch(() => {})
       .finally(() => setLoadingSessions(false));
   }, []);
@@ -203,14 +204,7 @@ export function SecuritySettingsScreen({
 
   return (
     <IonPage>
-      <div className="page-header" style={{ display: 'flex', alignItems: 'center', padding: '16px 20px', gap: 12 }}>
-        {onBack && (
-          <button type="button" onClick={onBack} className="btn-icon" style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
-            <span className="material-symbols-rounded">arrow_back</span>
-          </button>
-        )}
-        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>{t('security.title')}</h1>
-      </div>
+      <AppHeader title={t('security.title')} onBack={onBack} />
 
       <IonContent className="shell-content">
         <div className="page-pad" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
