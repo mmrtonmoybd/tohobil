@@ -147,48 +147,21 @@ function Home({
   onDebts: (id?: string) => void;
   user: User;
 }) {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar>
-          <IonTitle>{t('appName')}</IonTitle>
-          <IonButton
-            slot="end"
-            fill="clear"
-            aria-label={t('identity.profile')}
-            onClick={() => navigate('/tabs/more/profile')}
-            className="home-avatar-btn"
-          >
-            {user.photo_path ? (
-              <img
-                src={`${getApiBaseUrl()}/api/v1/me/avatar`}
-                alt={user.name}
-                className="home-avatar-img"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
-            ) : (
-              <span className="home-avatar-circle">
-                {user.name ? user.name.charAt(0).toUpperCase() : 'T'}
-              </span>
-            )}
-          </IonButton>
-        </IonToolbar>
-      </IonHeader>
       <IonContent className="shell-content">
-        <MoneyHome onAdd={onAdd} onAccounts={onAccounts} onDebts={onDebts} />
+        <MoneyHome
+          onAdd={onAdd}
+          onAccounts={onAccounts}
+          onDebts={onDebts}
+          profile={{
+            name: user.name,
+            photoUrl: user.photo_path ? `${getApiBaseUrl()}/api/v1/me/avatar` : undefined,
+            onOpen: () => navigate('/tabs/more/profile'),
+          }}
+        />
       </IonContent>
-      <button
-        className="fab-add"
-        onClick={onAdd}
-        aria-label={t('a11y.openAdd')}
-      >
-        <span className="material-symbols-rounded">add</span>
-        {t('tabs.add')}
-      </button>
     </IonPage>
   );
 }
@@ -203,11 +176,9 @@ function TransactionsPage({
   onDebt: (id: string) => void;
   onToast: (message: string, undo?: () => void) => void;
 }) {
-  const { t } = useTranslation();
   return (
     <IonPage>
-      <PageHeader title={t('tabs.transactions')} />
-      <IonContent className="shell-content">
+      <IonContent className="shell-content tab-root">
         <TransactionsScreen
           onAdd={onAdd}
           onEdit={onEdit}
@@ -219,11 +190,9 @@ function TransactionsPage({
   );
 }
 function DebtsPage({ onToast }: { onToast: (message: string) => void }) {
-  const { t } = useTranslation();
   return (
     <IonPage>
-      <PageHeader title={t('debts.title')} />
-      <IonContent className="shell-content">
+      <IonContent className="shell-content tab-root">
         <Suspense fallback={null}>
           <DebtsScreen onToast={onToast} />
         </Suspense>
@@ -236,10 +205,8 @@ function More() {
   const navigate = useNavigate();
   return (
     <IonPage>
-      <PageHeader title={t('tabs.more')} />
-      <IonContent className="shell-content">
+      <IonContent className="shell-content tab-root">
         <div className="page-pad">
-          <p className="eyebrow">{t('more.subtitle')}</p>
           <h1 className="page-heading">{t('more.title')}</h1>
           {moreGroups.map((group) => (
             <section key={group.title} className="more-section">
@@ -609,17 +576,19 @@ function Shell({user,onUpdate,onLogout}:{user:User;onUpdate:(user:User)=>void;on
           />
           <Route path="/" element={<Navigate to="/tabs/home" replace />} />
         </IonRouterOutlet>
-        <IonTabBar slot="bottom">
+        <IonTabBar slot="bottom" id="app-tab-bar">
           <IonTabButton tab="home" href="/tabs/home">
             <span className="material-symbols-rounded">home</span>
-            <span>{t('tabs.home')}</span>
+            <span className="tab-label">{t('tabs.home')}</span>
           </IonTabButton>
           <IonTabButton tab="transactions" href="/tabs/transactions">
             <span className="material-symbols-rounded">receipt_long</span>
-            <span>{t('tabs.transactions')}</span>
+            <span className="tab-label">{t('tabs.transactions')}</span>
           </IonTabButton>
           <IonTabButton
             tab="add"
+            className="add-tab"
+            aria-label={t('a11y.openAdd')}
             onClick={(e) => {
               e.preventDefault();
               openAdd();
@@ -628,15 +597,14 @@ function Shell({user,onUpdate,onLogout}:{user:User;onUpdate:(user:User)=>void;on
             <span className="add-tab-icon">
               <span className="material-symbols-rounded">add</span>
             </span>
-            <span>{t('tabs.add')}</span>
           </IonTabButton>
           <IonTabButton tab="debts" href="/tabs/debts">
             <span className="material-symbols-rounded">handshake</span>
-            <span>{t('tabs.debts')}</span>
+            <span className="tab-label">{t('tabs.debts')}</span>
           </IonTabButton>
           <IonTabButton tab="more" href="/tabs/more">
             <span className="material-symbols-rounded">grid_view</span>
-            <span>{t('tabs.more')}</span>
+            <span className="tab-label">{t('tabs.more')}</span>
           </IonTabButton>
         </IonTabBar>
       </IonTabs>
@@ -662,6 +630,7 @@ function Shell({user,onUpdate,onLogout}:{user:User;onUpdate:(user:User)=>void;on
       <IonToast
         isOpen={!!message}
         message={message}
+        positionAnchor="app-tab-bar"
         duration={4000}
         onDidDismiss={() => {
           setMessage('');
@@ -674,6 +643,7 @@ function Shell({user,onUpdate,onLogout}:{user:User;onUpdate:(user:User)=>void;on
       <IonToast
         isOpen={exitHint}
         message={t('navigation.exitHint')}
+        positionAnchor="app-tab-bar"
         duration={1800}
         onDidDismiss={() => setExitHint(false)}
       />

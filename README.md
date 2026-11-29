@@ -112,8 +112,20 @@ The site is then served at `/admin` on the API host. See [docs/DEPLOY.md](docs/D
 
 ## Android
 
+Release builds call `https://tohobil.orbititbd.com` (see `.env.production`). The WebView origin is `https://tohobil.app`, which is the origin that API allows.
+
 ```sh
-npm run build
+npm run build:android
+npx cap sync android
+cd android && ./gradlew assembleRelease
+```
+
+The signed release APK is `android/app/build/outputs/apk/release/app-release.apk`. Signing uses `android/keystore.properties` and `android/app/tohobil-release.jks`. Both stay off git. Back them up. A later Play upload must use this same key.
+
+An emulator build that talks to a local API is separate:
+
+```sh
+npm run build:android-dev
 npx cap sync android
 cd android && ./gradlew assembleDebug
 ```

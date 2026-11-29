@@ -78,7 +78,7 @@ export function InAppReviewModal({
           </span>
         </div>
 
-        <h3 style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 700 }}>
+        <h3 style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 600 }}>
           {t('review.title')}
         </h3>
         <p style={{ margin: '0 0 24px', fontSize: 14, color: 'var(--app-muted)', lineHeight: 1.5 }}>

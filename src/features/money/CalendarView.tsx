@@ -105,7 +105,7 @@ export function CalendarView({
         >
           <span className="material-symbols-rounded">chevron_left</span>
         </button>
-        <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>{monthLabel}</h2>
+        <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600 }}>{monthLabel}</h2>
         <button
           type="button"
           className="icon-button"
@@ -219,7 +219,7 @@ export function CalendarView({
       <div className="surface-card" style={{ padding: 16, borderRadius: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>
+            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>
               {selectedDateKey}
             </h3>
             {calendarData[selectedDateKey] && (

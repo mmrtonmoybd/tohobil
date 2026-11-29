@@ -46,9 +46,9 @@ class PushTest extends BaseCommand
             CLI::write(($result['ok'] ?? false) ? 'FCM_CREDENTIAL_VERIFIED' : 'FCM_VERIFY_FAILED: ' . ($result['error'] ?? 'unknown'));
             return;
         }
-        $userId = $params['user'] ?? CLI::getOption('user') ?? ($params[0] ?? null);
-        $title  = $params['title'] ?? CLI::getOption('title') ?? 'Tohobil Test Push';
-        $body   = $params['body'] ?? CLI::getOption('body') ?? 'This is a test notification from Tohobil operations.';
+        $userId = $params['user'] ?? $this->option('user') ?? ($params[0] ?? null);
+        $title  = $params['title'] ?? $this->option('title') ?? 'Tohobil Test Push';
+        $body   = $params['body'] ?? $this->option('body') ?? 'This is a test notification from Tohobil operations.';
 
         if (!$userId) {
             $userId = CLI::prompt('Enter target User ID', null, 'required|is_natural_no_zero');
@@ -101,5 +101,21 @@ class PushTest extends BaseCommand
         CLI::write("Total tokens: {$result['total']}");
         CLI::write("Successful:   {$result['success']}");
         CLI::write("Failed:       {$result['failed']}");
+    }
+
+    /** CodeIgniter reads `--user 2` but not `--user=2`; accept both. */
+    private function option(string $name): ?string
+    {
+        $value = CLI::getOption($name);
+        if (is_string($value) && $value !== '') {
+            return $value;
+        }
+        foreach (array_keys(CLI::getOptions()) as $key) {
+            if (str_starts_with((string) $key, $name . '=')) {
+                return substr((string) $key, strlen($name) + 1);
+            }
+        }
+
+        return null;
     }
 }

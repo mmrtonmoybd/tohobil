@@ -32,6 +32,22 @@ if (version_compare(PHP_VERSION, $minPhpVersion, '<')) {
 // Path to the front controller (this file)
 define('FCPATH', __DIR__ . DIRECTORY_SEPARATOR);
 
+/*
+ *---------------------------------------------------------------
+ * RESTORE TUNNELED HTTP METHODS
+ *---------------------------------------------------------------
+ * Shared hosting firewalls (LiteSpeed, Imunify360, ModSecurity) often
+ * answer PUT, PATCH and DELETE with 403 before PHP runs. The app and
+ * admin send those as POST with X-HTTP-Method-Override.
+ */
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    $override = strtoupper((string) ($_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE'] ?? ''));
+    if (in_array($override, ['PUT', 'PATCH', 'DELETE'], true)) {
+        $_SERVER['REQUEST_METHOD'] = $override;
+    }
+    unset($override);
+}
+
 // Ensure the current directory is pointing to the front controller's directory
 if (getcwd() . DIRECTORY_SEPARATOR !== FCPATH) {
     chdir(FCPATH);

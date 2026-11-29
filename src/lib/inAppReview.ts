@@ -14,12 +14,12 @@ const REVIEW_STATE_KEY = 'tohobil.review_state';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const SIXTY_DAYS_MS = 60 * 24 * 60 * 60 * 1000;
 
-function loadReviewState(): ReviewState {
+function loadReviewState(now = Date.now()): ReviewState {
   try {
     const raw = localStorage.getItem(REVIEW_STATE_KEY);
     if (!raw) {
       const initial: ReviewState = {
-        installedAt: Date.now(),
+        installedAt: now,
         positiveMoments: 0,
         lastPromptedAt: null,
         hasRated: false,
@@ -30,7 +30,7 @@ function loadReviewState(): ReviewState {
     return JSON.parse(raw);
   } catch {
     return {
-      installedAt: Date.now(),
+      installedAt: now,
       positiveMoments: 0,
       lastPromptedAt: null,
       hasRated: false,
@@ -60,7 +60,7 @@ export function recordPositiveMoment(
   now = Date.now(),
 ): boolean {
   void moment;
-  const state = loadReviewState();
+  const state = loadReviewState(now);
 
   // If already rated, don't ask again
   if (state.hasRated) return false;

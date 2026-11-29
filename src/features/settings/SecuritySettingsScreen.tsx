@@ -208,7 +208,7 @@ export function SecuritySettingsScreen({
             <span className="material-symbols-rounded">arrow_back</span>
           </button>
         )}
-        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{t('security.title')}</h1>
+        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>{t('security.title')}</h1>
       </div>
 
       <IonContent className="shell-content">
@@ -254,7 +254,6 @@ export function SecuritySettingsScreen({
                       type="checkbox"
                       checked={settings.biometricsEnabled}
                       onChange={handleToggleBiometrics}
-                      style={{ width: 20, height: 20 }}
                     />
                   </div>
                 )}
@@ -306,7 +305,6 @@ export function SecuritySettingsScreen({
                 type="checkbox"
                 checked={settings.privacyScreenEnabled}
                 onChange={handleTogglePrivacyScreen}
-                style={{ width: 20, height: 20 }}
               />
             </div>
 
@@ -319,7 +317,6 @@ export function SecuritySettingsScreen({
                 type="checkbox"
                 checked={settings.hideBalances}
                 onChange={handleToggleHideBalances}
-                style={{ width: 20, height: 20 }}
               />
             </div>
           </div>
@@ -446,7 +443,7 @@ export function SecuritySettingsScreen({
       {pinModalOpen && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <div className="surface-card" style={{ width: '100%', maxWidth: 320, padding: 24, borderRadius: 20, textAlign: 'center' }}>
-            <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 700 }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 600 }}>
               {pinStep === 'create' ? t('security.enterNewPin') : t('security.confirmNewPin')}
             </h3>
             <p style={{ margin: '0 0 20px', fontSize: 13, color: 'var(--app-muted)' }}>
@@ -519,7 +516,7 @@ export function SecuritySettingsScreen({
       {deleteModalOpen && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <div className="surface-card" style={{ width: '100%', maxWidth: 400, padding: 24, borderRadius: 20 }}>
-            <h3 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 700, color: 'var(--app-danger)' }}>{t('identity.deleteAccount')}</h3>
+            <h3 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 600, color: 'var(--app-danger)' }}>{t('identity.deleteAccount')}</h3>
             <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--app-muted)', lineHeight: 1.45 }}>
               {t('identity.deleteAccountConfirm')}
             </p>

@@ -1035,7 +1035,11 @@
     "enablePushExplanation": "Allow Tohobil to send account alerts and the announcements you choose. Your phone will ask for permission.",
     "enablePushAction": "Enable push notifications",
     "pushReady": "Push notifications are ready",
-    "pushUnavailable": "Push notifications could not be enabled"
+    "pushUnavailable": "Push notifications could not be enabled",
+    "fromTohobil": "Messages from Tohobil",
+    "remindersTitle": "Reminders",
+    "pushOn": "Push notifications are on",
+    "pushOnHint": "Security alerts and the messages you choose arrive on this phone"
   },
   "backup": {
     "title": "Backup & Data Portability",

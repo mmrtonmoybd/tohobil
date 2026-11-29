@@ -406,7 +406,7 @@ function ThumbnailItem({
           <span className="material-symbols-rounded" style={{ fontSize: 24 }}>
             picture_as_pdf
           </span>
-          <span style={{ fontSize: 9, fontWeight: 700 }}>PDF</span>
+          <span style={{ fontSize: 9, fontWeight: 600 }}>PDF</span>
         </div>
       ) : (
         <div

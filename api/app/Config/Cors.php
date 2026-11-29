@@ -61,6 +61,7 @@ class Cors extends BaseConfig
             'X-Device-Id',
             'X-Installation-Id',
             'X-App-Version',
+            'X-HTTP-Method-Override',
         ],
         'exposedHeaders'         => [],
         'allowedMethods'         => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

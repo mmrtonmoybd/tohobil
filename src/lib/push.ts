@@ -63,8 +63,8 @@ export async function refreshPushRegistration(requestPermission = false): Promis
   const { token } = await FirebaseMessaging.getToken();
   if (!(await syncPushToken(token))) return false;
   await FirebaseMessaging.subscribeToTopic({ topic: 'all' });
-  const profile = await api<{ user: { marketing_push_opt_in?: number | boolean } }>('me').catch(() => null);
-  const marketing = profile?.user.marketing_push_opt_in === 1 || profile?.user.marketing_push_opt_in === true;
+  const profile = await api<{ user: { marketing_push_opt_in?: number | string | boolean } }>('me').catch(() => null);
+  const marketing = Number(profile?.user.marketing_push_opt_in) === 1;
   await Preferences.set({ key: MARKETING_KEY, value: marketing ? 'true' : 'false' });
   if (marketing) {
     await FirebaseMessaging.subscribeToTopic({ topic: `lang_${localStorage.getItem('tohobil.language') === 'bn' ? 'bn' : 'en'}` });
@@ -73,6 +73,12 @@ export async function refreshPushRegistration(requestPermission = false): Promis
   }
   if (Capacitor.getPlatform() === 'android') await FirebaseMessaging.subscribeToTopic({ topic: 'android' });
   return true;
+}
+
+export async function isPushEnabled(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
+  if ((await Preferences.get({ key: ENABLED_KEY })).value !== 'true') return false;
+  return (await FirebaseMessaging.checkPermissions()).receive === 'granted';
 }
 
 export async function switchPushLanguage(language: 'en' | 'bn'): Promise<void> {

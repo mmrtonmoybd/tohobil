@@ -125,7 +125,7 @@ export function GlobalSearchModal({
           {/* 1. Transactions Results */}
           {transactions.length > 0 && (
             <div className="surface-card" style={{ padding: 16, borderRadius: 16, marginBottom: 16 }}>
-              <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 700, color: 'var(--app-muted)' }}>
+              <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 600, color: 'var(--app-muted)' }}>
                 {t('tabs.transactions')} ({transactions.length})
               </h3>
               <div className="transaction-list">
@@ -176,7 +176,7 @@ export function GlobalSearchModal({
           {/* 2. People (Debts) Results */}
           {people.length > 0 && (
             <div className="surface-card" style={{ padding: 16, borderRadius: 16, marginBottom: 16 }}>
-              <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 700, color: 'var(--app-muted)' }}>
+              <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 600, color: 'var(--app-muted)' }}>
                 {t('more.people')} ({people.length})
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -217,7 +217,7 @@ export function GlobalSearchModal({
           {/* 3. Accounts Results */}
           {accounts.length > 0 && (
             <div className="surface-card" style={{ padding: 16, borderRadius: 16, marginBottom: 16 }}>
-              <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 700, color: 'var(--app-muted)' }}>
+              <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 600, color: 'var(--app-muted)' }}>
                 {t('more.accounts')} ({accounts.length})
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -258,7 +258,7 @@ export function GlobalSearchModal({
           {/* 4. Assets Results */}
           {assets.length > 0 && (
             <div className="surface-card" style={{ padding: 16, borderRadius: 16, marginBottom: 16 }}>
-              <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 700, color: 'var(--app-muted)' }}>
+              <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 600, color: 'var(--app-muted)' }}>
                 {t('more.assets')} ({assets.length})
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -302,7 +302,7 @@ export function GlobalSearchModal({
           {/* 5. Documents Results */}
           {documents.length > 0 && (
             <div className="surface-card" style={{ padding: 16, borderRadius: 16 }}>
-              <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 700, color: 'var(--app-muted)' }}>
+              <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 600, color: 'var(--app-muted)' }}>
                 {t('more.documents')} ({documents.length})
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

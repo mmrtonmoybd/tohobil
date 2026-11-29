@@ -192,7 +192,7 @@ export function BudgetsScreen({
             >
               <span className="material-symbols-rounded">chevron_left</span>
             </button>
-            <span style={{ fontWeight: 700, fontSize: '17px' }}>{monthDisplay}</span>
+            <span style={{ fontWeight: 600, fontSize: '17px' }}>{monthDisplay}</span>
             <button
               type="button"
               className="icon-button"
@@ -219,7 +219,7 @@ export function BudgetsScreen({
                   <span style={{ fontSize: '13px', color: 'var(--app-muted)', textTransform: 'uppercase' }}>
                     {t('planning.overallBudget')}
                   </span>
-                  <div style={{ fontSize: '24px', fontWeight: 800, marginTop: '2px' }}>
+                  <div style={{ fontSize: '24px', fontWeight: 600, marginTop: '2px' }}>
                     {formatMinor(overall.spent_amount, currency, i18n.language)}{' '}
                     <span style={{ fontSize: '15px', color: 'var(--app-muted)', fontWeight: 500 }}>
                       / {formatMinor(overall.effective_budget, currency, i18n.language)}
@@ -331,7 +331,7 @@ export function BudgetsScreen({
               }}
             >
               <div>
-                <p style={{ margin: 0, fontWeight: 700, fontSize: '15px' }}>{t('planning.noOverallBudget')}</p>
+                <p style={{ margin: 0, fontWeight: 600, fontSize: '15px' }}>{t('planning.noOverallBudget')}</p>
                 <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--app-muted)' }}>
                   {t('planning.noOverallBudgetDesc')}
                 </p>
@@ -414,7 +414,7 @@ export function BudgetsScreen({
                           <span className="material-symbols-rounded">{s.category_icon ?? 'category'}</span>
                         </span>
                         <div>
-                          <p style={{ margin: 0, fontWeight: 700, fontSize: '15px' }}>{label}</p>
+                          <p style={{ margin: 0, fontWeight: 600, fontSize: '15px' }}>{label}</p>
                           <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--app-muted)' }}>
                             {formatMinor(s.spent_amount, currency, i18n.language)} / {formatMinor(s.effective_budget, currency, i18n.language)}
                           </p>
@@ -428,7 +428,7 @@ export function BudgetsScreen({
                             padding: '2px 8px',
                             borderRadius: '6px',
                             fontSize: '11px',
-                            fontWeight: 700,
+                            fontWeight: 600,
                             background: `${getProgressColor(s.percentage)}20`,
                             color: getProgressColor(s.percentage),
                           }}
@@ -545,7 +545,6 @@ export function BudgetsScreen({
                 id="rolloverCheck"
                 checked={rollover}
                 onChange={(e) => setRollover(e.target.checked)}
-                style={{ width: '18px', height: '18px' }}
               />
               <div>
                 <label htmlFor="rolloverCheck" style={{ fontSize: '14px', fontWeight: 600 }}>

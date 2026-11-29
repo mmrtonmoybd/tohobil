@@ -301,7 +301,7 @@ export function BillsScreen({
                 <span style={{ fontSize: '13px', opacity: 0.9, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   {t('planning.monthlySubscriptionsTotal')}
                 </span>
-                <div style={{ fontSize: '32px', fontWeight: 800, margin: '8px 0 4px' }}>
+                <div style={{ fontSize: '32px', fontWeight: 600, margin: '8px 0 4px' }}>
                   {formatMinor(totalMonthlySubscriptions, currency, i18n.language)}
                 </div>
                 <span style={{ fontSize: '13px', opacity: 0.9 }}>
@@ -364,7 +364,7 @@ export function BillsScreen({
                             </span>
                           </span>
                           <div>
-                            <p style={{ margin: 0, fontWeight: 700, fontSize: '15px' }}>{sub.name}</p>
+                            <p style={{ margin: 0, fontWeight: 600, fontSize: '15px' }}>{sub.name}</p>
                             <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--app-muted)' }}>
                               {t(`planning.freq_${sub.frequency}`)} • {sub.account_name ?? '—'}
                             </p>
@@ -372,7 +372,7 @@ export function BillsScreen({
                         </div>
 
                         <div style={{ textAlign: 'right' }}>
-                          <p style={{ margin: 0, fontWeight: 700, fontSize: '15px' }}>
+                          <p style={{ margin: 0, fontWeight: 600, fontSize: '15px' }}>
                             {formatMinor(sub.amount, sub.currency, i18n.language)}
                           </p>
                           {sub.frequency !== 'monthly' && (
@@ -419,7 +419,7 @@ export function BillsScreen({
                     marginBottom: '16px',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f43f5e', fontWeight: 700 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f43f5e', fontWeight: 600 }}>
                     <span className="material-symbols-rounded">warning</span>
                     <span>{t('planning.overdueAlert', { count: overdueBills.length })}</span>
                   </div>
@@ -447,7 +447,7 @@ export function BillsScreen({
                           </span>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <span style={{ fontWeight: 700 }}>
+                          <span style={{ fontWeight: 600 }}>
                             {formatMinor(b.amount, b.currency, i18n.language)}
                           </span>
                           <button
@@ -518,7 +518,7 @@ export function BillsScreen({
                           </span>
                         </span>
                         <div>
-                          <p style={{ margin: 0, fontWeight: 700, fontSize: '15px' }}>{b.name}</p>
+                          <p style={{ margin: 0, fontWeight: 600, fontSize: '15px' }}>{b.name}</p>
                           <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--app-muted)' }}>
                             {new Date(b.next_run_at).toLocaleDateString(
                               i18n.language === 'bn' ? 'bn-BD' : 'en-GB',
@@ -544,7 +544,7 @@ export function BillsScreen({
                       </div>
 
                       <div style={{ textAlign: 'right' }}>
-                        <p style={{ margin: 0, fontWeight: 700, fontSize: '15px' }}>
+                        <p style={{ margin: 0, fontWeight: 600, fontSize: '15px' }}>
                           {formatMinor(b.amount, b.currency, i18n.language)}
                         </p>
                         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '8px' }}>
@@ -739,7 +739,6 @@ export function BillsScreen({
                 id="subCheck"
                 checked={isSubscription}
                 onChange={(e) => setIsSubscription(e.target.checked)}
-                style={{ width: '18px', height: '18px' }}
               />
               <label htmlFor="subCheck" style={{ fontSize: '14px', fontWeight: 600 }}>
                 {t('planning.markAsSubscription')}
@@ -752,7 +751,6 @@ export function BillsScreen({
                 id="endCheck"
                 checked={hasEndDate}
                 onChange={(e) => setHasEndDate(e.target.checked)}
-                style={{ width: '18px', height: '18px' }}
               />
               <label htmlFor="endCheck" style={{ fontSize: '14px', fontWeight: 600 }}>
                 {t('planning.setEndDate')}

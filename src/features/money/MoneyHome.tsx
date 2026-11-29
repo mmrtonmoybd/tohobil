@@ -30,10 +30,12 @@ export function MoneyHome({
   onAdd,
   onAccounts,
   onDebts,
+  profile,
 }: {
   onAdd: () => void;
   onAccounts: () => void;
   onDebts: (id?: string) => void;
+  profile?: { name: string; photoUrl?: string; onOpen: () => void };
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -126,70 +128,39 @@ export function MoneyHome({
     .slice(0, 4);
   return (
     <div className="page-pad">
-      <div className="home-title-row">
-        <div>
-          <p className="eyebrow">{t('home.greeting')}</p>
-          <h1 className="page-heading">{t('home.overview')}</h1>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <header className="home-bar">
+        {profile && (
           <button
             type="button"
-            className="icon-btn"
-            onClick={() => setInboxOpen(true)}
-            aria-label={t('notifications.inboxTitle')}
-            style={{
-              position: 'relative',
-              background: 'var(--app-surface, #ffffff)',
-              border: '1px solid var(--app-border, rgba(0,0,0,0.1))',
-              borderRadius: '50%',
-              width: 36,
-              height: 36,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              color: 'var(--app-text, inherit)',
-            }}
+            className="home-avatar"
+            onClick={profile.onOpen}
+            aria-label={t('identity.profile')}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: 20 }}>
-              notifications
-            </span>
-            {unreadNotifications > 0 && (
-              <span
-                style={{
-                  position: 'absolute',
-                  top: -2,
-                  right: -2,
-                  background: 'var(--app-danger, #ef4444)',
-                  color: '#fff',
-                  borderRadius: '50%',
-                  width: 16,
-                  height: 16,
-                  fontSize: 10,
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {unreadNotifications > 9 ? '9+' : unreadNotifications}
-              </span>
+            {profile.photoUrl ? (
+              <img src={profile.photoUrl} alt="" onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
+            ) : (
+              <span>{profile.name.charAt(0).toUpperCase() || 'T'}</span>
             )}
           </button>
-          <select
-            aria-label={t('money.switchBook')}
-            className="book-picker"
-            value={bookId ?? ''}
-            onChange={(e) => void setBook(e.target.value)}
-          >
-            {books.map((book) => (
-              <option value={book.id} key={book.id}>
-                {book.name === 'personal' ? t('money.personal') : book.name}
-              </option>
-            ))}
-          </select>
+        )}
+        <div className="home-bar-title">
+          <small>{t('home.greeting')}</small>
+          <strong>{profile?.name || t('appName')}</strong>
         </div>
-      </div>
+        <button
+          type="button"
+          className="round-button"
+          onClick={() => setInboxOpen(true)}
+          aria-label={t('notifications.inboxTitle')}
+        >
+          <Icon name="notifications" />
+          {unreadNotifications > 0 && (
+            <span className="round-button-badge">
+              {unreadNotifications > 9 ? '9+' : unreadNotifications}
+            </span>
+          )}
+        </button>
+      </header>
       {error && (
         <div className="surface-card error-card">
           {t('money.databaseError')}
@@ -198,94 +169,69 @@ export function MoneyHome({
       {unconvertedCurrencies.length > 0 && <div className="surface-card error-card" role="status">
         {t('home.missingExchangeRate', { currencies: unconvertedCurrencies.join(', ') })}
       </div>}
-      <div className="hero">
+      <section className="hero" aria-label={t('home.totalBalance')}>
+        <div className="hero-top">
+          <label className="hero-book">
+            <span className="sr-only">{t('money.switchBook')}</span>
+            <select
+              value={bookId ?? ''}
+              onChange={(e) => void setBook(e.target.value)}
+            >
+              {books.map((book) => (
+                <option value={book.id} key={book.id}>
+                  {book.name === 'personal' ? t('money.personal') : book.name}
+                </option>
+              ))}
+            </select>
+            <Icon name="expand_more" />
+          </label>
+          <button
+            className="hero-eye"
+            onClick={() => toggleHideBalances()}
+            aria-label={t(visible ? 'a11y.hideBalance' : 'a11y.showBalance')}
+          >
+            <Icon name={visible ? 'visibility_off' : 'visibility'} />
+          </button>
+        </div>
         <span className="hero-label">{t('home.totalBalance')}</span>
         <div className="hero-balance">{aggregateMoney(total)}</div>
-        <span className="hero-foot">
-          {books.find((x) => x.id === bookId)?.name === 'personal'
-            ? t('money.personal')
-            : books.find((x) => x.id === bookId)?.name}
-        </span>
-        <button
-          className="hero-eye"
-          onClick={() => toggleHideBalances()}
-          aria-label={t(visible ? 'a11y.hideBalance' : 'a11y.showBalance')}
-        >
-          <Icon name={visible ? 'visibility_off' : 'visibility'} />
-        </button>
-      </div>
+        <div className="hero-month">
+          <span>
+            <small>{t('money.monthIncome')}</small>
+            <b>+{aggregateMoney(income)}</b>
+          </span>
+          <span>
+            <small>{t('money.monthExpense')}</small>
+            <b>−{aggregateMoney(expense)}</b>
+          </span>
+        </div>
+      </section>
       <div className="stat-grid">
-        <div className="stat-card">
-          <span
-            className="stat-icon"
-            style={{ background: '#0ea5e920', color: '#0ea5e9' }}
-          >
-            <Icon name="handshake" />
-          </span>
-          <p className="stat-label">{t('home.receivable')}</p>
-          <p className="stat-value">{money(receivable)}</p>
-        </div>
-        <div className="stat-card">
-          <span
-            className="stat-icon"
-            style={{ background: '#f59e0b20', color: '#f59e0b' }}
-          >
-            <Icon name="request_quote" />
-          </span>
-          <p className="stat-label">{t('home.payable')}</p>
-          <p className="stat-value">{money(payable)}</p>
-        </div>
-        <div className="stat-card">
-          <span
-            className="stat-icon"
-            style={{ background: '#14b8a620', color: '#14b8a6' }}
-          >
-            <Icon name="payments" />
-          </span>
-          <p className="stat-label">{t('home.cash')}</p>
-          <p className="stat-value">{aggregateMoney(cash)}</p>
-        </div>
-        <div className="stat-card">
-          <span
-            className="stat-icon"
-            style={{ background: '#22c55e20', color: '#22c55e' }}
-          >
-            <Icon name="south_west" />
-          </span>
-          <p className="stat-label">{t('home.income')}</p>
-          <p className="stat-value">{aggregateMoney(income)}</p>
-        </div>
-        <div className="stat-card">
-          <span
-            className="stat-icon"
-            style={{ background: '#f43f5e20', color: '#f43f5e' }}
-          >
-            <Icon name="north_east" />
-          </span>
-          <p className="stat-label">{t('home.expense')}</p>
-          <p className="stat-value">{aggregateMoney(expense)}</p>
-        </div>
-        <div className="stat-card" onClick={() => navigate('/tabs/more/assets')} style={{ cursor: 'pointer' }}>
-          <span
-            className="stat-icon"
-            style={{ background: '#6366f120', color: '#6366f1' }}
-          >
-            <Icon name="trending_up" />
-          </span>
-          <p className="stat-label">{t('home.investments')}</p>
-          <p className="stat-value">{money(investments)}</p>
-        </div>
-        <div className="stat-card">
-          <span
-            className="stat-icon"
-            style={{ background: '#6366f120', color: '#6366f1' }}
-          >
-            <Icon name="account_balance" />
-          </span>
-          <p className="stat-label">{t('home.netWorth')}</p>
-          <p className="stat-value">
+        <button type="button" className="stat-card" onClick={() => onDebts()}>
+          <span className="stat-dot" style={{ background: '#0ea5e9' }} />
+          <span className="stat-label">{t('home.receivable')}</span>
+          <span className="stat-value">{money(receivable)}</span>
+        </button>
+        <button type="button" className="stat-card" onClick={() => onDebts()}>
+          <span className="stat-dot" style={{ background: '#f59e0b' }} />
+          <span className="stat-label">{t('home.payable')}</span>
+          <span className="stat-value">{money(payable)}</span>
+        </button>
+        <button type="button" className="stat-card" onClick={onAccounts}>
+          <span className="stat-dot" style={{ background: '#14b8a6' }} />
+          <span className="stat-label">{t('home.cash')}</span>
+          <span className="stat-value">{aggregateMoney(cash)}</span>
+        </button>
+        <button type="button" className="stat-card" onClick={() => navigate('/tabs/more/assets')}>
+          <span className="stat-dot" style={{ background: '#6366f1' }} />
+          <span className="stat-label">{t('home.investments')}</span>
+          <span className="stat-value">{money(investments)}</span>
+        </button>
+        <div className="stat-card stat-card-wide">
+          <span className="stat-label">{t('home.netWorth')}</span>
+          <span className="stat-value">
             {aggregateMoney(addMinor(total, receivable, investments, -payable))}
-          </p>
+          </span>
         </div>
       </div>
       <div className="section-heading">
@@ -318,17 +264,6 @@ export function MoneyHome({
               </div>
             </div>
           ))}
-      </div>
-      <h2 className="section-title">{t('home.thisMonth')}</h2>
-      <div className="surface-card month-summary">
-        <div>
-          <small>{t('money.monthIncome')}</small>
-          <strong className="income-text">+{money(income)}</strong>
-        </div>
-        <div>
-          <small>{t('money.monthExpense')}</small>
-          <strong className="expense-text">−{money(expense)}</strong>
-        </div>
       </div>
       {income > 0 && (
         <div
@@ -490,13 +425,13 @@ export function MoneyHome({
                 onClick={() => navigate('/tabs/more/budgets')}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <span style={{ fontWeight: 700, fontSize: '14px' }}>
+                  <span style={{ fontWeight: 600, fontSize: '14px' }}>
                     {b.category_key ? t(`categories.${b.category_key}`) : (b.category_name ?? t('planning.overallMonthlyBudget'))}
                   </span>
                   <span
                     style={{
                       fontSize: '12px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       color: b.status === 'exceeded' ? '#f43f5e' : '#f59e0b',
                     }}
                   >
@@ -548,9 +483,9 @@ export function MoneyHome({
                     <span className="material-symbols-rounded" style={{ color: g.color, fontSize: '20px' }}>
                       {g.icon}
                     </span>
-                    <span style={{ fontWeight: 700, fontSize: '14px' }}>{g.name}</span>
+                    <span style={{ fontWeight: 600, fontSize: '14px' }}>{g.name}</span>
                   </div>
-                  <span style={{ fontSize: '12px', fontWeight: 800, color: g.color }}>
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: g.color }}>
                     {g.percentage}%
                   </span>
                 </div>

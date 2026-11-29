@@ -479,7 +479,7 @@ export function AssetsScreen({
               <span style={{ fontSize: '0.8rem', color: 'var(--app-muted)' }}>
                 {activePoint.date}
               </span>
-              <p style={{ margin: 0, fontWeight: 700, fontSize: '1.1rem' }}>
+              <p style={{ margin: 0, fontWeight: 600, fontSize: '1.1rem' }}>
                 {money(activePoint.netWorth)}
               </p>
             </div>
@@ -1259,7 +1259,7 @@ export function AssetsScreen({
                   <span style={{ fontSize: '0.85rem', color: 'var(--app-muted)' }}>
                     {t('wealth.currentValuation')}
                   </span>
-                  <h2 style={{ fontSize: '2rem', margin: '4px 0 8px', fontWeight: 800 }}>
+                  <h2 style={{ fontSize: '2rem', margin: '4px 0 8px', fontWeight: 600 }}>
                     {money(selectedAsset.current_value, selectedAsset.currency)}
                   </h2>
                   <div
@@ -1277,7 +1277,7 @@ export function AssetsScreen({
                     <span
                       style={{
                         color: selectedAsset.profit >= 0 ? '#22c55e' : '#f43f5e',
-                        fontWeight: 700,
+                        fontWeight: 600,
                       }}
                     >
                       {selectedAsset.profit >= 0 ? '+' : ''}
@@ -1499,7 +1499,7 @@ export function AssetsScreen({
             <div className="page-pad">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>
+                  <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>
                     {t('wealth.activeRates')}
                   </h3>
                   <small style={{ color: 'var(--app-muted)' }}>

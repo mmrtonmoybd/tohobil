@@ -6,6 +6,8 @@ android/local.properties
 .env
 .env.*
 !.env.example
+!.env.production
+android/keystore.properties
 api/config/config.php
 api/storage/*
 android/app/src/main/assets/public/

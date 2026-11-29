@@ -344,7 +344,7 @@ export function GoalsScreen({
                           <span className="material-symbols-rounded" style={{ fontSize: '26px' }}>{g.icon}</span>
                         </span>
                         <div>
-                          <p style={{ margin: 0, fontWeight: 700, fontSize: '17px' }}>{g.name}</p>
+                          <p style={{ margin: 0, fontWeight: 600, fontSize: '17px' }}>{g.name}</p>
                           <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--app-muted)' }}>
                             {formatMinor(g.current_amount, g.currency, i18n.language)} / {formatMinor(g.target_amount, g.currency, i18n.language)}
                           </p>
@@ -358,7 +358,7 @@ export function GoalsScreen({
                             padding: '3px 10px',
                             borderRadius: '8px',
                             fontSize: '12px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             background: `${g.color}20`,
                             color: g.color,
                           }}
@@ -508,7 +508,7 @@ export function GoalsScreen({
                               <span className="material-symbols-rounded">celebration</span>
                             </span>
                             <div>
-                              <p style={{ margin: 0, fontWeight: 700, fontSize: '15px' }}>{g.name}</p>
+                              <p style={{ margin: 0, fontWeight: 600, fontSize: '15px' }}>{g.name}</p>
                               <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#22c55e', fontWeight: 600 }}>
                                 {formatMinor(g.target_amount, g.currency, i18n.language)} • {t('planning.achieved')}!
                               </p>
@@ -740,7 +740,7 @@ export function GoalsScreen({
             >
               celebration
             </span>
-            <h1 style={{ fontSize: '28px', fontWeight: 800, margin: '16px 0 8px' }}>
+            <h1 style={{ fontSize: '28px', fontWeight: 600, margin: '16px 0 8px' }}>
               {t('planning.goalAchievedTitle')}
             </h1>
             <p style={{ fontSize: '16px', color: 'var(--app-muted)', margin: '0 0 24px' }}>

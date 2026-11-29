@@ -225,7 +225,6 @@ export function StorageSettingsScreen({
                 type="checkbox"
                 checked={wifiOnly}
                 onChange={handleToggleWifi}
-                style={{ width: 20, height: 20, cursor: 'pointer' }}
               />
             </div>
           </div>

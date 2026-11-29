@@ -234,7 +234,7 @@ export function ToolsScreen({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
                   <div style={{ minWidth: 0 }}>
                     <span style={{ fontSize: '0.85rem', opacity: 0.9 }}>{t('tools.zakatDue')}</span>
-                    <h1 style={{ margin: '4px 0 0', fontSize: '2rem', fontWeight: 800, overflowWrap: 'anywhere' }}>
+                    <h1 style={{ margin: '4px 0 0', fontSize: '2rem', fontWeight: 600, overflowWrap: 'anywhere' }}>
                       {formatMinor(zakatDue, currency, i18n.language)}
                     </h1>
                   </div>
@@ -309,7 +309,7 @@ export function ToolsScreen({
               </details>
 
               <div className="surface-card" style={{ padding: 16, borderRadius: 16 }}>
-                <h3 style={{ margin: '0 0 12px', fontSize: '1rem', fontWeight: 700 }}>{t('tools.zakatableAssets')}</h3>
+                <h3 style={{ margin: '0 0 12px', fontSize: '1rem', fontWeight: 600 }}>{t('tools.zakatableAssets')}</h3>
                 <div className="form-stack">
                   <label className="field-label">
                     {t('tools.cashInHand')}
@@ -336,7 +336,7 @@ export function ToolsScreen({
 
               {/* Liabilities */}
               <div className="surface-card" style={{ padding: 16, borderRadius: 16 }}>
-                <h3 style={{ margin: '0 0 12px', fontSize: '1rem', fontWeight: 700 }}>{t('tools.liabilities')}</h3>
+                <h3 style={{ margin: '0 0 12px', fontSize: '1rem', fontWeight: 600 }}>{t('tools.liabilities')}</h3>
                 <label className="field-label">
                   {t('tools.immediateDebtsDue')}
                   <input className="text-input" inputMode="decimal" value={zakatLiabilities} onChange={(e) => setZakatLiabilities(e.target.value)} />
@@ -363,7 +363,7 @@ export function ToolsScreen({
                 }}
               >
                 <span style={{ fontSize: '0.85rem', opacity: 0.9 }}>{t('tools.monthlyEmi')}</span>
-                <h1 style={{ margin: '4px 0 0', fontSize: '2.2rem', fontWeight: 800 }}>
+                <h1 style={{ margin: '4px 0 0', fontSize: '2.2rem', fontWeight: 600 }}>
                   {formatMinor(monthlyEmi, currency, i18n.language)}
                 </h1>
                 <div className="tool-result-meta">
@@ -380,7 +380,7 @@ export function ToolsScreen({
 
               {/* Inputs */}
               <div className="surface-card" style={{ padding: 16, borderRadius: 16 }}>
-                <h3 style={{ margin: '0 0 12px', fontSize: '1rem', fontWeight: 700 }}>{t('tools.loanParameters')}</h3>
+                <h3 style={{ margin: '0 0 12px', fontSize: '1rem', fontWeight: 600 }}>{t('tools.loanParameters')}</h3>
                 <p className="tool-help">{t('tools.exampleNote')}</p>
                 <div className="form-stack">
                   <label className="field-label">
@@ -437,7 +437,7 @@ export function ToolsScreen({
                     }}
                   >
                     <span style={{ fontSize: '0.85rem', opacity: 0.9 }}>{t('tools.fdrNetMaturity')}</span>
-                    <h1 style={{ margin: '4px 0 0', fontSize: '2.2rem', fontWeight: 800 }}>
+                    <h1 style={{ margin: '4px 0 0', fontSize: '2.2rem', fontWeight: 600 }}>
                       {formatMinor(fdrNetPayout, currency, i18n.language)}
                     </h1>
                     <div className="tool-result-meta">
@@ -491,7 +491,7 @@ export function ToolsScreen({
                     }}
                   >
                     <span style={{ fontSize: '0.85rem', opacity: 0.9 }}>{t('tools.dpsNetMaturity')}</span>
-                    <h1 style={{ margin: '4px 0 0', fontSize: '2.2rem', fontWeight: 800 }}>
+                    <h1 style={{ margin: '4px 0 0', fontSize: '2.2rem', fontWeight: 600 }}>
                       {formatMinor(dpsNetPayout, currency, i18n.language)}
                     </h1>
                     <div className="tool-result-meta">
@@ -550,7 +550,7 @@ export function ToolsScreen({
                 }}
               >
                 <span style={{ fontSize: '0.85rem', opacity: 0.9 }}>{convAmount || '0'} {convBase} =</span>
-                <h1 style={{ margin: '4px 0 0', fontSize: '2.2rem', fontWeight: 800 }}>
+                <h1 style={{ margin: '4px 0 0', fontSize: '2.2rem', fontWeight: 600 }}>
                   {convertedResult === null ? '—' : formatMinor(convertedResult, convQuote, i18n.language)}
                 </h1>
                 <span style={{ marginTop: 8, display: 'inline-block', fontSize: '0.85rem', opacity: 0.8 }}>

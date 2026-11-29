@@ -347,8 +347,8 @@ export function DebtsScreen({
     }
   };
   const summary = (label: string, value: number, color: string) => (
-    <div className="debt-summary-card" style={{ borderColor: color }}>
-      <small>{label}</small>
+    <div className="debt-summary-card">
+      <small><span className="stat-dot" style={{ background: color }} />{label}</small>
       <strong>{money(value)}</strong>
     </div>
   );

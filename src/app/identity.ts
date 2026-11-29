@@ -113,11 +113,16 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...(init.headers as Record<string, string>),
   };
 
+  // Shared hosting firewalls reject PUT, PATCH and DELETE. Send them as POST; the API restores the method.
+  const method = (init.method ?? 'GET').toUpperCase();
+  const tunneled = ['PUT', 'PATCH', 'DELETE'].includes(method);
+  if (tunneled) headers['X-HTTP-Method-Override'] = method;
+
   let response: Response;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 6000);
   try {
-    response = await fetch(url, { ...init, headers, signal: controller.signal });
+    response = await fetch(url, { ...init, method: tunneled ? 'POST' : method, headers, signal: controller.signal });
   } catch {
     throw new ApiError('OFFLINE', 'Network connection unavailable');
   } finally {

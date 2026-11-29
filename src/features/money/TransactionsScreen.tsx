@@ -152,9 +152,6 @@ export function TransactionsScreen({
               <span className="material-symbols-rounded" style={{ fontSize: 18 }}>calendar_month</span>
             </button>
           </div>
-          <button className="primary-button compact-button" onClick={onAdd}>
-            {t('tabs.add')}
-          </button>
         </div>
       </div>
       {viewMode === 'calendar' ? (

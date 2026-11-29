@@ -92,7 +92,7 @@ export function SettingsScreen({
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: 20,
-                  fontWeight: 700,
+                  fontWeight: 600,
                 }}
               >
                 {user.name ? user.name.charAt(0).toUpperCase() : 'T'}
@@ -287,7 +287,6 @@ export function SettingsScreen({
                 type="checkbox"
                 checked={bengaliDigits}
                 onChange={handleToggleBengaliDigits}
-                style={{ width: 20, height: 20 }}
               />
             </div>
 
@@ -368,13 +367,13 @@ export function SettingsScreen({
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: 32,
-                fontWeight: 700,
+                fontWeight: 600,
                 marginBottom: 14,
               }}
             >
               ৳
             </div>
-            <h3 style={{ margin: '0 0 4px', fontSize: 20, fontWeight: 700 }}>Tohobil · তহবিল</h3>
+            <h3 style={{ margin: '0 0 4px', fontSize: 20, fontWeight: 600 }}>Tohobil · তহবিল</h3>
             <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--app-muted)' }}>Version 1.0.0 (Milestone 10)</p>
             <p style={{ margin: '0 0 20px', fontSize: 13, color: 'var(--app-text)', lineHeight: 1.5 }}>
               A privacy-first, offline-first personal financial manager tailored for Bangladesh. Built with encrypted local storage, bank-grade AES encryption, and seamless backup.

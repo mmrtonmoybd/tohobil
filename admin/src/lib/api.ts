@@ -25,9 +25,15 @@ export async function adminFetch<T = unknown>(
     if (csrf) headers['X-Admin-CSRF'] = csrf;
   }
 
+  // Shared hosting firewalls reject PUT, PATCH and DELETE. Send them as POST; the API restores the method.
+  const method = (options.method ?? 'GET').toUpperCase();
+  const tunneled = ['PUT', 'PATCH', 'DELETE'].includes(method);
+  if (tunneled) headers['X-HTTP-Method-Override'] = method;
+
   const url = `${BASE_URL}/${endpoint.replace(/^\//, '')}`;
   const response = await fetch(url, {
     ...options,
+    method: tunneled ? 'POST' : method,
     headers,
     credentials: 'include',
   });

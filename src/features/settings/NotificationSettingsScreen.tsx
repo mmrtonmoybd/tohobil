@@ -11,7 +11,7 @@ import {
   type NotificationPreferences,
   type ChannelKey,
 } from '../../lib/notifications';
-import { refreshPushRegistration, updateMarketingOptIn } from '../../lib/push';
+import { isPushEnabled, refreshPushRegistration, updateMarketingOptIn } from '../../lib/push';
 import { useFeatureFlag } from '../../lib/featureFlags';
 import { api } from '../../app/identity';
 
@@ -29,6 +29,11 @@ export function NotificationSettingsScreen({
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [showBatteryGuide, setShowBatteryGuide] = useState(false);
   const pushAvailable = useFeatureFlag('push');
+  const [pushEnabled, setPushEnabled] = useState(false);
+
+  useEffect(() => {
+    void isPushEnabled().then(setPushEnabled);
+  }, []);
 
   async function handleMarketingToggle() {
     const nextVal = !marketingOptIn;
@@ -43,10 +48,18 @@ export function NotificationSettingsScreen({
     void checkNotificationPermission().then((status) => {
       setPermissionGranted(status.display === 'granted');
     });
-    void api<{ user: { marketing_push_opt_in?: number | boolean } }>('me')
-      .then(({ user }) => setMarketingOptIn(user.marketing_push_opt_in === 1 || user.marketing_push_opt_in === true))
+    void api<{ user: { marketing_push_opt_in?: number | string | boolean } }>('me')
+      .then(({ user }) => setMarketingOptIn(Number(user.marketing_push_opt_in) === 1))
       .catch(() => {});
   }, []);
+
+  async function handleEnablePush() {
+    const ok = await refreshPushRegistration(true).catch(() => false);
+    setPushEnabled(ok);
+    onToast(t(ok ? 'notifications.pushReady' : 'notifications.pushUnavailable'));
+    const status = await checkNotificationPermission();
+    setPermissionGranted(status.display === 'granted');
+  }
 
   async function handleRequestPermission() {
     const granted = await requestNotificationPermission();
@@ -103,12 +116,31 @@ export function NotificationSettingsScreen({
             <span className="material-symbols-rounded">arrow_back</span>
           </button>
         )}
-        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{t('notifications.title')}</h1>
+        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>{t('notifications.title')}</h1>
       </div>
 
       <IonContent className="shell-content">
         <div className="page-pad" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {pushAvailable && <div className="surface-card" style={{padding:20,borderRadius:16}}><h3>{t('notifications.enablePush')}</h3><p>{t('notifications.enablePushExplanation')}</p><button className="btn-accent" type="button" onClick={() => void refreshPushRegistration(true).then(ok => onToast(t(ok ? 'notifications.pushReady' : 'notifications.pushUnavailable'))).catch(() => onToast(t('notifications.pushUnavailable')))}>{t('notifications.enablePushAction')}</button></div>}
+          {pushAvailable && pushEnabled && (
+            <div className="surface-card push-status">
+              <span className="tile-icon" style={{ background: '#22c55e20', color: '#16a34a' }}>
+                <span className="material-symbols-rounded">notifications_active</span>
+              </span>
+              <span>
+                <strong>{t('notifications.pushOn')}</strong>
+                <small>{t('notifications.pushOnHint')}</small>
+              </span>
+            </div>
+          )}
+          {pushAvailable && !pushEnabled && (
+            <div className="surface-card push-offer">
+              <h3>{t('notifications.enablePush')}</h3>
+              <p>{t('notifications.enablePushExplanation')}</p>
+              <button className="primary-button" type="button" onClick={() => void handleEnablePush()}>
+                {t('notifications.enablePushAction')}
+              </button>
+            </div>
+          )}
           {!permissionGranted && (
             <div className="surface-card" style={{ padding: 16, borderRadius: 16, background: '#fffbeb', border: '1px solid #fef3c7' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -151,14 +183,13 @@ export function NotificationSettingsScreen({
                 type="checkbox"
                 checked={prefs.masterEnabled}
                 onChange={handleMasterToggle}
-                style={{ width: 22, height: 22 }}
               />
             </div>
           </div>
 
           {/* Account & Security and Marketing Opt-In (SPEC 19.4) */}
           <div className="surface-card" style={{ padding: 20, borderRadius: 16 }}>
-            <h3 style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 600 }}>{t('notifications.channelsTitle')}</h3>
+            <h3 style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 600 }}>{t('notifications.fromTohobil')}</h3>
 
             {/* Account & Security - Always ON */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 14, borderBottom: '1px solid var(--app-border)' }}>
@@ -194,14 +225,13 @@ export function NotificationSettingsScreen({
                 type="checkbox"
                 checked={marketingOptIn}
                 onChange={() => void handleMarketingToggle()}
-                style={{ width: 20, height: 20 }}
               />
             </div>
           </div>
 
           {/* Granular Channels */}
           <div className="surface-card" style={{ padding: 20, borderRadius: 16, opacity: prefs.masterEnabled ? 1 : 0.6 }}>
-            <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600 }}>{t('notifications.channelsTitle')}</h3>
+            <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600 }}>{t('notifications.remindersTitle')}</h3>
             <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--app-muted)' }}>{t('notifications.channelsSubtitle')}</p>
 
             <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -228,7 +258,6 @@ export function NotificationSettingsScreen({
                         disabled={!prefs.masterEnabled}
                         checked={isEnabled}
                         onChange={() => handleChannelToggle(ch.id)}
-                        style={{ width: 20, height: 20 }}
                       />
                     </div>
 

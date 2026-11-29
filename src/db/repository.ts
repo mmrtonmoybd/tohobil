@@ -595,15 +595,21 @@ export async function saveTransaction(
     }
     const now = Date.now(),
       txId = id ?? uuidv7();
-    if (id) {
-      const existing = (
-        await rows<Transaction>(
-          db,
-          'SELECT * FROM transactions WHERE id=? AND book_id=? AND user_id=? AND parent_id IS NULL AND deleted_at IS NULL',
-          [id, bookId, currentUserId],
-        )
-      )[0];
-      if (!existing) throw new Error('TRANSACTION_NOT_FOUND');
+    // Quick Add picks the id up front so attachments can link to it, so an id alone does not mean an edit.
+    const existing = id
+      ? (
+          await rows<Transaction>(
+            db,
+            'SELECT * FROM transactions WHERE id=? AND book_id=? AND user_id=? AND parent_id IS NULL AND deleted_at IS NULL',
+            [id, bookId, currentUserId],
+          )
+        )[0]
+      : undefined;
+    if (id && !existing) {
+      const taken = (await rows<{ id: string }>(db, 'SELECT id FROM transactions WHERE id=?', [id]))[0];
+      if (taken) throw new Error('TRANSACTION_NOT_FOUND');
+    }
+    if (existing) {
       await run(db, 'DELETE FROM transaction_tags WHERE transaction_id=?', [
         id,
       ]);

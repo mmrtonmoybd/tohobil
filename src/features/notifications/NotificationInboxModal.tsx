@@ -138,7 +138,7 @@ export function NotificationInboxModal({
             <span className="material-symbols-rounded" style={{ color: 'var(--app-brand, #14b8a6)' }}>
               notifications
             </span>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
               {t('notifications.inboxTitle')}
             </h2>
             {unreadCount > 0 && (
@@ -149,7 +149,7 @@ export function NotificationInboxModal({
                   borderRadius: 12,
                   padding: '2px 8px',
                   fontSize: 12,
-                  fontWeight: 700,
+                  fontWeight: 600,
                 }}
               >
                 {unreadCount}

@@ -114,7 +114,7 @@ export function AppLockOverlay() {
             lock
           </span>
         </div>
-        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: 'var(--app-text, #0f172a)' }}>
+        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 600, color: 'var(--app-text, #0f172a)' }}>
           {t('security.appLockedTitle')}
         </h2>
         <p style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--app-muted, #64748b)' }}>

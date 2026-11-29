@@ -326,7 +326,7 @@ export function ReportsScreen({
             >
               <span className="material-symbols-rounded">chevron_left</span>
             </button>
-            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>{label}</h3>
+            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>{label}</h3>
             <button
               type="button"
               className="icon-button"
@@ -347,7 +347,7 @@ export function ReportsScreen({
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div className="surface-card" style={{ padding: 16, borderRadius: 16 }}>
                   <span style={{ fontSize: '0.8rem', color: 'var(--app-muted)' }}>{t('home.income')}</span>
-                  <h2 style={{ margin: '4px 0 0', fontSize: '1.4rem', fontWeight: 800, color: '#22c55e' }}>
+                  <h2 style={{ margin: '4px 0 0', fontSize: '1.4rem', fontWeight: 600, color: '#22c55e' }}>
                     {formatMinor(report.totalIncome, currency, i18n.language)}
                   </h2>
                   {report.comparison.incomeDeltaPct !== 0 && (
@@ -359,7 +359,7 @@ export function ReportsScreen({
 
                 <div className="surface-card" style={{ padding: 16, borderRadius: 16 }}>
                   <span style={{ fontSize: '0.8rem', color: 'var(--app-muted)' }}>{t('home.expense')}</span>
-                  <h2 style={{ margin: '4px 0 0', fontSize: '1.4rem', fontWeight: 800, color: '#f43f5e' }}>
+                  <h2 style={{ margin: '4px 0 0', fontSize: '1.4rem', fontWeight: 600, color: '#f43f5e' }}>
                     {formatMinor(report.totalExpense, currency, i18n.language)}
                   </h2>
                   {report.comparison.expenseDeltaPct !== 0 && (
@@ -371,7 +371,7 @@ export function ReportsScreen({
 
                 <div className="surface-card" style={{ padding: 16, borderRadius: 16 }}>
                   <span style={{ fontSize: '0.8rem', color: 'var(--app-muted)' }}>{t('reports.netSavings')}</span>
-                  <h2 style={{ margin: '4px 0 0', fontSize: '1.4rem', fontWeight: 800, color: report.netSavings >= 0 ? '#0ea5e9' : '#f43f5e' }}>
+                  <h2 style={{ margin: '4px 0 0', fontSize: '1.4rem', fontWeight: 600, color: report.netSavings >= 0 ? '#0ea5e9' : '#f43f5e' }}>
                     {formatMinor(report.netSavings, currency, i18n.language)}
                   </h2>
                   <span style={{ fontSize: '0.75rem', color: 'var(--app-muted)' }}>
@@ -381,7 +381,7 @@ export function ReportsScreen({
 
                 <div className="surface-card" style={{ padding: 16, borderRadius: 16 }}>
                   <span style={{ fontSize: '0.8rem', color: 'var(--app-muted)' }}>{t('reports.dailyAverage')}</span>
-                  <h2 style={{ margin: '4px 0 0', fontSize: '1.4rem', fontWeight: 800 }}>
+                  <h2 style={{ margin: '4px 0 0', fontSize: '1.4rem', fontWeight: 600 }}>
                     {formatMinor(report.dailyAverageExpense, currency, i18n.language)}
                   </h2>
                   <span style={{ fontSize: '0.75rem', color: 'var(--app-muted)' }}>
@@ -422,7 +422,7 @@ export function ReportsScreen({
 
               {/* 3. Category Breakdown & Donut Chart */}
               <div className="surface-card" style={{ padding: 16, borderRadius: 16 }}>
-                <h3 style={{ margin: '0 0 16px', fontSize: '1rem', fontWeight: 700 }}>
+                <h3 style={{ margin: '0 0 16px', fontSize: '1rem', fontWeight: 600 }}>
                   {t('reports.spendingByCategory')}
                 </h3>
 
@@ -496,7 +496,7 @@ export function ReportsScreen({
               {/* 4. Top 10 Expenses */}
               {report.topExpenses.length > 0 && (
                 <div className="surface-card" style={{ padding: 16, borderRadius: 16 }}>
-                  <h3 style={{ margin: '0 0 12px', fontSize: '1rem', fontWeight: 700 }}>
+                  <h3 style={{ margin: '0 0 12px', fontSize: '1rem', fontWeight: 600 }}>
                     {t('reports.topExpenses')}
                   </h3>
                   <div className="transaction-list">

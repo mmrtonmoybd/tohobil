@@ -140,7 +140,7 @@ export function BackupDataSettingsScreen({
             <span className="material-symbols-rounded">arrow_back</span>
           </button>
         )}
-        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{t('backup.title')}</h1>
+        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>{t('backup.title')}</h1>
       </div>
 
       <IonContent className="shell-content">
@@ -267,7 +267,7 @@ export function BackupDataSettingsScreen({
       {exportModalOpen && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <form onSubmit={(e) => void handleExportBackup(e)} className="surface-card" style={{ width: '100%', maxWidth: 360, padding: 24, borderRadius: 20 }}>
-            <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 700 }}>{t('backup.protectWithPassphrase')}</h3>
+            <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 600 }}>{t('backup.protectWithPassphrase')}</h3>
             <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--app-muted)', lineHeight: 1.4 }}>
               {t('backup.passphraseExplanation')}
             </p>
@@ -316,7 +316,7 @@ export function BackupDataSettingsScreen({
       {restoreModalOpen && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <form onSubmit={(e) => void handleRestoreBackup(e)} className="surface-card" style={{ width: '100%', maxWidth: 360, padding: 24, borderRadius: 20 }}>
-            <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 700 }}>{t('backup.restoreFromBackup')}</h3>
+            <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 600 }}>{t('backup.restoreFromBackup')}</h3>
             <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--app-muted)', lineHeight: 1.4 }}>
               {t('backup.restoreWarning')}
             </p>

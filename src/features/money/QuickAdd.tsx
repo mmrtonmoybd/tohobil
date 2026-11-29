@@ -37,12 +37,23 @@ const symbols = [
   '2',
   '3',
   '−',
-  '0',
   '.',
-  '=',
-  '+',
+  '0',
   '⌫',
+  '+',
+  '=',
 ];
+function currencySymbol(currency: string): string {
+  try {
+    return (
+      new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
+        .formatToParts(0)
+        .find((part) => part.type === 'currency')?.value ?? currency
+    );
+  } catch {
+    return currency;
+  }
+}
 type Kind = Transaction['type'] | 'loan';
 export function QuickAdd({
   open,
@@ -514,7 +525,7 @@ export function QuickAdd({
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700 }}>{t('ocr.scanReceiptTitle')}</h2>
+            <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 600 }}>{t('ocr.scanReceiptTitle')}</h2>
             <button
               type="button"
               className="icon-button"
@@ -626,7 +637,7 @@ export function QuickAdd({
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700 }}>{t('sms.pasteSmsTitle')}</h2>
+            <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 600 }}>{t('sms.pasteSmsTitle')}</h2>
             <button
               type="button"
               className="icon-button"
@@ -683,8 +694,8 @@ export function QuickAdd({
       ) : (
         <>
           <div className="amount-display" aria-label={t('money.amount')}>
-            <small>{amountCurrency}</small>
-            <strong>{active || t('money.amountPlaceholder')}</strong>
+            <span className="amount-symbol">{currencySymbol(amountCurrency)}</span>
+            <strong className={active ? '' : 'is-empty'}>{active || t('money.amountPlaceholder')}</strong>
             {activeField >= 0 && (
               <small>
                 {t('money.split')} {activeField + 1}
@@ -710,7 +721,7 @@ export function QuickAdd({
             {symbols.map((value) => (
               <button
                 key={value}
-                className={value === '=' ? 'key-equals' : ''}
+                className={value === '=' ? 'key-equals' : /[÷×−+⌫]/.test(value) ? 'key-op' : ''}
                 onClick={() => key(value)}
                 aria-label={
                   value === '⌫'
@@ -1016,12 +1027,12 @@ export function QuickAdd({
                 </select>
               </div>
             )}
-            {error && (
-              <p className="form-error" role="alert">
-                {error}
-              </p>
-            )}
             <div className="form-actions">
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              )}
               <button
                 className="primary-button"
                 disabled={saving}
