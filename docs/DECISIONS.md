@@ -34,6 +34,15 @@ Judgment calls made while building Tohobil, and why. Newest at the top of each s
 - **System bars plugin is named `TohobilSystemBars`.** Capacitor 8 ships a plugin called `SystemBars`; the old name collided with it.
 - **Tablet layout** puts Dena-Paona's people list and person detail side by side at 900 px and wider. Other screens widen to 1200 px.
 
+## App size
+
+The release APK went from 64 MB to under 9 MB:
+
+- **Receipt OCR uses Google Play services ML Kit** (`play-services-mlkit-text-recognition*`) instead of the bundled `com.google.mlkit:text-recognition*` libraries the Capacitor plugin pulls in. The classes are the same; Play services downloads the model on the phone (requested at install through the `com.google.mlkit.vision.DEPENDENCIES` manifest entry). This removed about 45 MB of native code per CPU type. Phones without Play services cannot use receipt scanning, which is behind a feature flag anyway.
+- **Release builds ship ARM only** (`arm64-v8a`, `armeabi-v7a`). x86 is only for emulators, which use debug builds.
+- **R8 shrinking and resource shrinking are on.** Keep rules for our own classes and plugin packages are in `android/app/proguard-rules.pro`; Capacitor's own rules come with the library. After changing plugins, test push, export/share, the database and OCR on a release build.
+- An Android App Bundle (`./gradlew bundleRelease`) lets Google Play send each phone only its own CPU type and screen density, so the download is smaller still.
+
 ## Design
 
 - **One bright element per screen.** The balance card carries the brand gradient; the rest of the chrome stays neutral. Weights are 400 to 600, without negative letter spacing on small text.

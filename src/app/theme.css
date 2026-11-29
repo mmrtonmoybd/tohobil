@@ -3675,3 +3675,9 @@ input[type='checkbox']:focus-visible {
 .setup-amount input {
   width: 100%;
 }
+
+/* Custom screen headers sit below the status bar on edge-to-edge Android. */
+.page-header {
+  padding-top: calc(16px + env(safe-area-inset-top)) !important;
+  background: var(--app-bg);
+}

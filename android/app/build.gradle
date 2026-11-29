@@ -35,9 +35,12 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
             debuggable false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // Every phone sold today is ARM; x86 builds only matter for emulators (debug builds).
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }
@@ -48,6 +51,17 @@ android {
         targetCompatibility JavaVersion.VERSION_21
     }
     kotlinOptions { jvmTarget = '21' }
+}
+
+// Receipt OCR: use the Google Play services ML Kit libraries instead of the
+// bundled ones. Same classes, but the model is downloaded by Play services on
+// the phone rather than shipped in the APK (about 45 MB of native code per CPU).
+configurations.configureEach {
+    exclude group: 'com.google.mlkit', module: 'text-recognition'
+    exclude group: 'com.google.mlkit', module: 'text-recognition-chinese'
+    exclude group: 'com.google.mlkit', module: 'text-recognition-devanagari'
+    exclude group: 'com.google.mlkit', module: 'text-recognition-japanese'
+    exclude group: 'com.google.mlkit', module: 'text-recognition-korean'
 }
 
 repositories {
@@ -63,6 +77,11 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     implementation "com.google.firebase:firebase-messaging:25.0.1"
+    implementation "com.google.android.gms:play-services-mlkit-text-recognition:19.0.1"
+    implementation "com.google.android.gms:play-services-mlkit-text-recognition-chinese:16.0.1"
+    implementation "com.google.android.gms:play-services-mlkit-text-recognition-devanagari:16.0.1"
+    implementation "com.google.android.gms:play-services-mlkit-text-recognition-japanese:16.0.1"
+    implementation "com.google.android.gms:play-services-mlkit-text-recognition-korean:16.0.1"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

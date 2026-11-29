@@ -120,7 +120,7 @@ npx cap sync android
 cd android && ./gradlew assembleRelease
 ```
 
-The signed release APK is `android/app/build/outputs/apk/release/app-release.apk`. Signing uses `android/keystore.properties` and `android/app/tohobil-release.jks`. Both stay off git. Back them up. A later Play upload must use this same key.
+The signed release APK is `android/app/build/outputs/apk/release/app-release.apk` (about 9 MB, ARM only, shrunk with R8). For Google Play, build an App Bundle instead with `./gradlew bundleRelease`. Signing uses `android/keystore.properties` and `android/app/tohobil-release.jks`. Both stay off git. Back them up. A later Play upload must use this same key.
 
 An emulator build that talks to a local API is separate:
 
