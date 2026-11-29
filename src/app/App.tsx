@@ -63,7 +63,7 @@ import { InAppUpdateBanner } from '../features/polish/InAppUpdateBanner';
 import { FeedbackScreen, HelpScreen, SupportTicketsScreen } from '../features/support/SupportScreens';
 import { PushPermissionSheet } from '../features/notifications/PushPermissionSheet';
 import { QuickSetup } from '../features/onboarding/QuickSetup';
-import { needsQuickSetup } from '../features/onboarding/quickSetupState';
+import { needsQuickSetup, resetQuickSetup } from '../features/onboarding/quickSetupState';
 import { syncFeatureFlags } from '../lib/featureFlags';
 import {
   recordPositiveMoment,
@@ -398,7 +398,7 @@ function Shell({user,onUpdate,onLogout}:{user:User;onUpdate:(user:User)=>void;on
   const [message, setMessage] = useState('');
   const [undo, setUndo] = useState<(() => void) | null>(null);
   const moneyReady = useMoney((s) => s.ready);
-  const setupNeeded = useMoney((s) => s.ready && needsQuickSetup(s));
+  const setupNeeded = useMoney((s) => needsQuickSetup(s));
   const [setupHidden, setSetupHidden] = useState(false);
   const setupOpen = setupNeeded && !setupHidden;
   const showToast = (text: string, action?: () => void) => {
@@ -804,6 +804,8 @@ export default function App() {
   const login = async (value: User, key: string) => {
     setRestoring(true);
     try {
+      // A book created after sign-in uses the account's currency, not the phone's locale.
+      if (value.currency) localStorage.setItem('tohobil.currency', value.currency);
       await saveToken(key);
       const userId = String(value.id);
       await migrateLocalUser(userId);
@@ -838,6 +840,7 @@ export default function App() {
     await clearToken();
     await SecureStorage.removeItem('tohobil.auth.user');
     await SecureStorage.removeItem('tohobil.sync.cursor');
+    resetQuickSetup();
     if (wipe) {
       await wipeLocalData();
       void useMoney.getState().refresh();

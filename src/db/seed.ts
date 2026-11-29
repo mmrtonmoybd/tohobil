@@ -38,7 +38,14 @@ const income = [
   ['gift', 'redeem', '#ec4899'],
   ['otherIncome', 'more_horiz', '#64748b'],
 ] as const;
+/** The signed-in person's currency (saved at sign-in), else one guessed from the device locale. */
 export function deviceCurrency(): string {
+  try {
+    const preferred = localStorage.getItem('tohobil.currency');
+    if (preferred && /^[A-Z]{3}$/.test(preferred)) return preferred;
+  } catch {
+    // Fall back to the locale.
+  }
   const locale = navigator.language;
   const region =
     new Intl.Locale(locale).region?.toUpperCase() ??
