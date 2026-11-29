@@ -729,9 +729,13 @@ export function DebtsScreen({
   ) : null;
   const detailView = person ? (
     <>
-      <div className="screen-title-row">
+      <div className="screen-title-row app-bar">
+        {!wide && (
+          <button type="button" className="app-bar-back" onClick={back} aria-label={t('feature.back')}>
+            <span className="material-symbols-rounded">arrow_back</span>
+          </button>
+        )}
         <div>
-          <p className="eyebrow">{t('debts.subtitle')}</p>
           <h1 className="page-heading">{person.name}</h1>
         </div>
         <button
@@ -815,9 +819,8 @@ export function DebtsScreen({
   ) : null;
   const listView = (
     <>
-      <div className="screen-title-row">
+      <div className="screen-title-row app-bar">
         <div>
-          <p className="eyebrow">{t('debts.subtitle')}</p>
           <h1 className="page-heading">{t('debts.title')}</h1>
         </div>
         <button
@@ -891,7 +894,7 @@ export function DebtsScreen({
   );
   return (
     <div className="page-pad debts-screen">
-      {(personId || form) && (
+      {form && (
         <button className="text-button debt-back" onClick={back}>
           <span className="material-symbols-rounded">arrow_back</span>
           {t('feature.back')}

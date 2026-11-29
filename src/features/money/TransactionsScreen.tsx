@@ -185,7 +185,7 @@ export function TransactionsScreen({
   };
   return (
     <div className="page-pad">
-      <div className="screen-title-row">
+      <div className="screen-title-row app-bar">
         <h1 className="page-heading">{t('transactions.title')}</h1>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button

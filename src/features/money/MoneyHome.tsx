@@ -529,7 +529,7 @@ export function MoneyHome({
   };
   return (
     <div className="page-pad">
-      <header className="home-bar">
+      <header className="home-bar app-bar">
         {profile && (
           <button
             type="button"

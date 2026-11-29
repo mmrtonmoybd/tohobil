@@ -118,6 +118,21 @@ const moreGroups = [
   { title: 'groupExtra', keys: ['tools', 'assets', 'documents', 'categories', 'books'] },
   { title: 'groupPhone', keys: ['profile', 'settings'] },
 ] as const;
+/**
+ * Tab page body. Marks itself "is-scrolled" once content passes under the
+ * pinned app bar, so the bar can lift like a native top app bar.
+ */
+function TabContent({ children }: { children: ReactNode }) {
+  return (
+    <IonContent
+      className="shell-content tab-root"
+      scrollEvents
+      onIonScroll={(e) => (e.target as HTMLElement).classList.toggle('is-scrolled', e.detail.scrollTop > 4)}
+    >
+      {children}
+    </IonContent>
+  );
+}
 /** Pull down to sync now; the only visible sync gesture outside Settings. */
 function PullToSync() {
   return (
@@ -176,7 +191,7 @@ function Home({
   const navigate = useNavigate();
   return (
     <IonPage>
-      <IonContent className="shell-content">
+      <TabContent>
         <PullToSync />
         <MoneyHome
           onAdd={onAdd}
@@ -188,7 +203,7 @@ function Home({
             onOpen: () => navigate('/tabs/more/profile'),
           }}
         />
-      </IonContent>
+      </TabContent>
     </IonPage>
   );
 }
@@ -205,7 +220,7 @@ function TransactionsPage({
 }) {
   return (
     <IonPage>
-      <IonContent className="shell-content tab-root">
+      <TabContent>
         <PullToSync />
         <TransactionsScreen
           onAdd={onAdd}
@@ -213,19 +228,19 @@ function TransactionsPage({
           onDebt={onDebt}
           onToast={onToast}
         />
-      </IonContent>
+      </TabContent>
     </IonPage>
   );
 }
 function DebtsPage({ onToast }: { onToast: (message: string) => void }) {
   return (
     <IonPage>
-      <IonContent className="shell-content tab-root">
+      <TabContent>
         <PullToSync />
         <Suspense fallback={null}>
           <DebtsScreen onToast={onToast} />
         </Suspense>
-      </IonContent>
+      </TabContent>
     </IonPage>
   );
 }
@@ -234,9 +249,11 @@ function More() {
   const navigate = useNavigate();
   return (
     <IonPage>
-      <IonContent className="shell-content tab-root">
+      <TabContent>
         <div className="page-pad">
-          <h1 className="page-heading">{t('more.title')}</h1>
+          <div className="app-bar">
+            <h1 className="page-heading">{t('more.title')}</h1>
+          </div>
           {moreGroups.map((group) => (
             <section key={group.title} className="more-section">
               <h2 className="settings-label">{t(`more.${group.title}`)}</h2>
@@ -268,7 +285,7 @@ function More() {
             {t('settings.developedBy')} <strong>{t('settings.developerName')}</strong>
           </p>
         </div>
-      </IonContent>
+      </TabContent>
     </IonPage>
   );
 }
