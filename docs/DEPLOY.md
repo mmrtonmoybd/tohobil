@@ -99,6 +99,19 @@ Ensures URL rewriting routes all API requests through `index.php` and protects s
 
 ---
 
+### Updating production from GitHub
+
+The server checkout at `/home/orbititbd/tohobil` tracks `git@github.com:mmrtonmoybd/tohobil.git`. Do not copy files to the server by hand; push to `main`, then on the server:
+
+```sh
+cd /home/orbititbd/tohobil
+sudo -u orbititbd git pull --ff-only origin main
+cd api && sudo -u orbititbd php spark migrate
+pkill -u orbititbd -f lsphp   # OPcache keeps old code until PHP workers restart
+```
+
+Build the admin site (`npm run build` in `admin/`) and commit `api/public/admin/` before pushing; the server does not run Node. Run git as the `orbititbd` user so file ownership stays correct. The checkout directory itself must stay `orbititbd:nobody` with mode `750`; LiteSpeed reads through that group, so a recursive `chown orbititbd:orbititbd` on it takes the site down with 403 until the group is restored (`chgrp nobody /home/orbititbd/tohobil`).
+
 ### After uploading new PHP files
 
 LiteSpeed keeps compiled PHP in OPcache, so new files may not take effect until the account's PHP workers restart. Run `pkill -u <cpanel-user> -f lsphp` over SSH (they start again on the next request), or use "Restart PHP" in the hosting panel. Then run `php spark migrate`.
