@@ -93,14 +93,38 @@ class SyncService
         return (int)($row['current_rev'] ?? 0);
     }
 
+    /**
+     * Revisions come from one counter shared by every user (see the
+     * GlobalSyncRevision migration), so rows from a shared book sort on the
+     * same scale as the reader's own rows.
+     */
     private function nextRevision(int $userId): int
     {
+        $this->db->query("INSERT IGNORE INTO sync_revision_counter (id, current_rev) VALUES (1, 0)");
+        $this->db->query("UPDATE sync_revision_counter SET current_rev = LAST_INSERT_ID(current_rev + 1) WHERE id = 1");
+        $rev = (int)($this->db->query("SELECT LAST_INSERT_ID() AS rev")->getRowArray()['rev'] ?? 1);
         $this->db->query(
-            "INSERT INTO user_sync_revisions (user_id, current_rev) VALUES (?, 1) ON DUPLICATE KEY UPDATE current_rev = current_rev + 1",
-            [$userId]
+            "INSERT INTO user_sync_revisions (user_id, current_rev) VALUES (?, ?) ON DUPLICATE KEY UPDATE current_rev = VALUES(current_rev)",
+            [$userId, $rev]
         );
-        $row = $this->db->query("SELECT current_rev FROM user_sync_revisions WHERE user_id = ?", [$userId])->getRowArray();
-        return (int)($row['current_rev'] ?? 1);
+
+        return $rev;
+    }
+
+    /** Book ids the user can read through membership, not ownership. */
+    private function memberBookIds(int $userId): array
+    {
+        if (!$this->db->tableExists('book_members')) {
+            return [];
+        }
+        $rows = $this->db->table('book_members')
+            ->select('book_id')
+            ->where('user_id', $userId)
+            ->where('deleted_at', null)
+            ->get()
+            ->getResultArray();
+
+        return array_values(array_unique(array_column($rows, 'book_id')));
     }
 
     public function push(int $userId, array $changes): array
@@ -159,7 +183,8 @@ class SyncService
                         $raw['role'] = $existing['role'];
                     }
                 } elseif (!$this->mayWriteBook($userId, $authBookId === null ? null : (string)$authBookId)) {
-                    $conflicts[$table][] = ['id' => $id, 'reason' => 'OWNERSHIP_MISMATCH'];
+                    $reason = $this->isBookViewer($userId, (string)($authBookId ?? '')) ? 'ROLE_VIEWER_CANNOT_EDIT' : 'OWNERSHIP_MISMATCH';
+                    $conflicts[$table][] = ['id' => $id, 'reason' => $reason];
                     continue;
                 } elseif ($existing && (int)$existing['user_id'] !== $userId && !$this->mayWriteBook($userId, (string)($existing['book_id'] ?? ''))) {
                     $conflicts[$table][] = ['id' => $id, 'reason' => 'OWNERSHIP_MISMATCH'];
@@ -354,14 +379,18 @@ class SyncService
         $totalFetched = 0;
         $maxRev = $since;
 
+        $sharedBooks = $this->memberBookIds($userId);
         foreach (self::SYNCABLE_TABLES as $table => $meta) {
             $remaining = $limit - $totalFetched;
             if ($remaining <= 0) {
                 break;
             }
 
-            $rows = $this->db->table($table)
-                ->where('user_id', $userId)
+            $query = $this->db->table($table)->groupStart()->where('user_id', $userId);
+            if ($sharedBooks && $table !== 'exchange_rates') {
+                $query->orWhereIn($table === 'books' ? 'id' : 'book_id', $sharedBooks);
+            }
+            $rows = $query->groupEnd()
                 ->where('server_rev >', $since)
                 ->orderBy('server_rev', 'ASC')
                 ->limit($remaining)
@@ -464,5 +493,19 @@ class SyncService
             ->getRowArray();
 
         return $membership !== null && in_array($membership['role'], ['owner', 'editor'], true);
+    }
+
+    private function isBookViewer(int $userId, string $bookId): bool
+    {
+        if ($bookId === '' || !$this->db->tableExists('book_members')) {
+            return false;
+        }
+
+        return $this->db->table('book_members')
+            ->where('book_id', $bookId)
+            ->where('user_id', $userId)
+            ->where('role', 'viewer')
+            ->where('deleted_at', null)
+            ->countAllResults() > 0;
     }
 }

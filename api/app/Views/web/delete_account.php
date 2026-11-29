@@ -213,21 +213,42 @@
             <strong>Warning / সতর্কতা:</strong> Deleting your account will permanently wipe all your books, transactions, debts, goals, budgets, assets, and uploaded receipts from Tohobil servers. This action cannot be reversed.
         </div>
 
+        <?php if ($smsOn && !$otpSent): ?>
+            <form method="post" action="/delete-account/otp" style="margin-bottom:16px">
+                <?= csrf_field() ?>
+                <div class="form-group">
+                    <label for="otpPhone">Phone Number / ফোন নম্বর</label>
+                    <input type="text" id="otpPhone" name="phone" value="<?= esc($phone) ?>" placeholder="e.g. 01700000000" required>
+                </div>
+                <button type="submit" class="btn">Send a code / কোড পাঠান</button>
+            </form>
+            <p class="subtitle">Or enter your password below. অথবা নিচে পাসওয়ার্ড লিখুন।</p>
+        <?php endif; ?>
+
         <form method="post" action="/delete-account" id="deleteForm">
             <?= csrf_field() ?>
-            <input type="hidden" name="auth_method" id="authMethod" value="password">
+            <input type="hidden" name="auth_method" value="<?= ($smsOn && $otpSent) ? 'otp' : 'password' ?>">
 
             <div class="form-group">
                 <label for="phone">Phone Number / ফোন নম্বর</label>
                 <input type="text" id="phone" name="phone" value="<?= esc($phone) ?>" placeholder="e.g. 01700000000" required>
             </div>
 
-            <p class="subtitle">Text-message codes are turned off. Enter your password. এসএমএস কোড বন্ধ আছে। পাসওয়ার্ড লিখুন।</p>
-
-            <div class="form-group" id="passwordGroup">
-                <label for="password">Account Password / পাসওয়ার্ড</label>
-                <input type="password" id="password" name="password" placeholder="Enter your password" required>
-            </div>
+            <?php if ($smsOn && $otpSent): ?>
+                <p class="subtitle">If this number has an account, a code was sent. যদি এই নম্বরে অ্যাকাউন্ট থাকে, একটি কোড পাঠানো হয়েছে।</p>
+                <div class="form-group">
+                    <label for="otp">Code / কোড</label>
+                    <input type="text" id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+                </div>
+            <?php else: ?>
+                <?php if (!$smsOn): ?>
+                    <p class="subtitle">Text-message codes are turned off. Enter your password. এসএমএস কোড বন্ধ আছে। পাসওয়ার্ড লিখুন।</p>
+                <?php endif; ?>
+                <div class="form-group" id="passwordGroup">
+                    <label for="password">Account Password / পাসওয়ার্ড</label>
+                    <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                </div>
+            <?php endif; ?>
 
             <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to permanently delete your account and all data? This cannot be undone.');">
                 Permanently Delete My Account

@@ -35,7 +35,22 @@
     "emptyBody": "আপনার টাকার হিসাব এক জায়গায় রাখুন।",
     "add": "লেনদেন যোগ করুন",
     "listView": "তালিকা ভিউ",
-    "calendarView": "ক্যালেন্ডার ভিউ"
+    "calendarView": "ক্যালেন্ডার ভিউ",
+    "filterPerson": "ব্যক্তি",
+    "allPeople": "সব ব্যক্তি",
+    "filterDate": "তারিখ",
+    "rangeAll": "সব তারিখ",
+    "rangeThisMonth": "এই মাস",
+    "rangeLastMonth": "গত মাস",
+    "range30": "গত ৩০ দিন",
+    "rangeCustom": "তারিখ বাছুন",
+    "from": "থেকে",
+    "to": "পর্যন্ত",
+    "selected": "{{count}}টি বাছাই",
+    "changeCategory": "খাত বদলান",
+    "exportSelected": "বাছাই করাগুলো এক্সপোর্ট",
+    "bulkDeleted": "{{count}}টি মুছে ফেলা হয়েছে",
+    "bulkRecategorized": "{{count}}টির খাত বদলেছে"
   },
   "debts": {
     "title": "দেনা-পাওনা",
@@ -67,7 +82,10 @@
     "profile": "প্রোফাইল",
     "security": "নিরাপত্তা",
     "notifications": "নোটিফিকেশন",
-    "backup": "ব্যাকআপ ও ডেটা"
+    "backup": "ব্যাকআপ ও ডেটা",
+    "help": "সাহায্য",
+    "feedback": "মতামত পাঠান",
+    "support": "আমার সাপোর্ট অনুরোধ"
   },
   "quickAdd": {
     "title": "দ্রুত যোগ করুন",
@@ -102,7 +120,27 @@
     "monthStartDayUpdated": "মাস শুরুর দিন {{day}} তারিখে নির্ধারিত হয়েছে",
     "aboutApp": "তহবিল পরিচিতি",
     "privacyPolicy": "গোপনীয়তা নীতি",
-    "webAccountDeletion": "ওয়েব অ্যাকাউন্ট মোছার পোর্টাল"
+    "webAccountDeletion": "ওয়েব অ্যাকাউন্ট মোছার পোর্টাল",
+    "saved": "সংরক্ষিত",
+    "followLanguage": "ভাষা অনুযায়ী",
+    "numberGrouping": "সংখ্যার কমা",
+    "groupingAuto": "স্বয়ংক্রিয়",
+    "groupingLakh": "লাখ ও কোটি",
+    "groupingInternational": "হাজার",
+    "defaultAccount": "ডিফল্ট অ্যাকাউন্ট",
+    "defaultAccountDesc": "দ্রুত যোগে প্রথমে বাছাই থাকবে",
+    "lastUsed": "সর্বশেষ ব্যবহৃত",
+    "homeLayout": "হোম স্ক্রিন",
+    "homeLayoutDesc": "কার্ড সাজান বা লুকান",
+    "moveUp": "উপরে নিন",
+    "moveDown": "নিচে নিন",
+    "showCard": "{{name}} দেখান",
+    "rateApp": "তহবিলকে রেটিং দিন",
+    "terms": "ব্যবহারের শর্তাবলি",
+    "developedBy": "তৈরি করেছেন",
+    "developerName": "মশিউর রহমান",
+    "version": "সংস্করণ {{version}}",
+    "aboutBody": "তহবিল আপনার নগদ টাকা, মোবাইল ওয়ালেট, ব্যাংক অ্যাকাউন্ট আর দেনা-পাওনা এক জায়গায় রাখে। ইন্টারনেট ছাড়াই চলে, আপনার তথ্য এই ফোনে এনক্রিপ্ট করে রাখে, আর অনলাইনে এলে ব্যাকআপ নেয়।"
   },
   "a11y": {
     "showBalance": "ব্যালেন্স দেখান",
@@ -275,7 +313,8 @@
     "searchResults": "ফলাফল",
     "categoryName": "খাতের নাম",
     "icon": "আইকন",
-    "color": "রঙ"
+    "color": "রঙ",
+    "noteSuggestions": "আগের নোট"
   },
   "categories": {
     "food": "খাবার ও বাজার",
@@ -304,7 +343,8 @@
     "profit": "মুনাফা/সুদ",
     "bonus": "বোনাস",
     "gift": "উপহার",
-    "otherIncome": "অন্যান্য"
+    "otherIncome": "অন্যান্য",
+    "balance_adjustment": "ব্যালেন্স সমন্বয়"
   },
   "debtFlow": {
     "addPerson": "ব্যক্তি যোগ করুন",
@@ -403,7 +443,8 @@
     "noActiveDebts": "চলমান হিসাব নেই",
     "waived": "মওকুফ",
     "reminderCopied": "বার্তাটি কপি হয়েছে। SMS বা WhatsApp-এ পাঠাতে পেস্ট করুন।",
-    "loanActivity": "ধারের হিসাব"
+    "loanActivity": "ধারের হিসাব",
+    "pickPerson": "দেনা-পাওনা দেখতে একজন ব্যক্তি বাছুন"
   },
   "identity": {
     "slide1Title": "তহবিলে স্বাগতম",
@@ -428,7 +469,7 @@
     "genericError": "সমস্যা হয়েছে। আবার চেষ্টা করুন।",
     "loginAction": "সাইন ইন",
     "registerAction": "অ্যাকাউন্ট খুলুন",
-    "resetAction": "পাসওয়ার্ড বদলান",
+    "resetAction": "নতুন পাসওয়ার্ড সেট করুন",
     "forgotPassword": "পাসওয়ার্ড ভুলে গেছেন?",
     "resetUnavailable": "এসএমএস দিয়ে পাসওয়ার্ড বদলানো বন্ধ আছে। পাসওয়ার্ড দিয়ে সাইন ইন করুন। সাইন ইন থাকলে প্রোফাইল থেকে পাসওয়ার্ড বদলান।",
     "phoneChangeUnavailable": "এসএমএস দিয়ে ফোন নম্বর বদলানো বন্ধ আছে।",
@@ -507,7 +548,23 @@
     "englishDescription": "আন্তর্জাতিক সংখ্যা ও তারিখ",
     "bengaliDescription": "বাংলাদেশি টাকা ও স্থানীয় হিসাব",
     "namePlaceholder": "আপনার পুরো নাম",
-    "codePlaceholder": "৬ সংখ্যার কোড"
+    "codePlaceholder": "৬ সংখ্যার কোড",
+    "codeSent": "এই নম্বরে অ্যাকাউন্ট থাকলে ৬ অঙ্কের একটি কোড পাঠানো হয়েছে",
+    "codeLabel": "৬ অঙ্কের কোড",
+    "resetDone": "পাসওয়ার্ড বদলেছে। নতুন পাসওয়ার্ড দিয়ে সাইন ইন করুন",
+    "invalidCode": "কোডটি ভুল বা মেয়াদ শেষ",
+    "phoneVerified": "যাচাই করা",
+    "phoneNotVerified": "যাচাই করা হয়নি",
+    "verifyPhone": "ফোন নম্বর যাচাই করুন",
+    "newPhone": "নতুন ফোন নম্বর",
+    "confirmCode": "কোড নিশ্চিত করুন",
+    "codeSentTo": "{{phone}} নম্বরে কোড পাঠানো হয়েছে",
+    "resetLead": "আপনার ফোন নম্বর দিন, আমরা একটি কোড পাঠাব",
+    "resetCodeLead": "কোড আর নতুন পাসওয়ার্ড দিন",
+    "noAccount": "তহবিলে নতুন?",
+    "haveAccount": "আগেই অ্যাকাউন্ট আছে?",
+    "slides": "পরিচিতি",
+    "slideN": "স্লাইড {{n}}"
   },
   "sync": {
     "title": "ব্যাকআপ ও সিঙ্ক",
@@ -606,7 +663,8 @@
     "saved": "নথি আপডেট করা হয়েছে",
     "created": "নথি সংরক্ষণ করা হয়েছে",
     "deleted": "নথি মুছে ফেলা হয়েছে",
-    "files": "টি ফাইল"
+    "files": "টি ফাইল",
+    "alreadyAttached": "এই ফাইলটি এখানে আগেই যুক্ত আছে"
   },
   "storage": {
     "title": "স্টোরেজ ও সংযুক্তি",
@@ -616,7 +674,9 @@
     "clearCache": "ডাউনলোড করা ক্যাশ মুছুন",
     "cacheCleared": "লোকাল ক্যাশ সফলভাবে মুছে ফেলা হয়েছে",
     "wifiOnlyTitle": "শুধু ওয়াই-ফাইতে আপলোড",
-    "wifiOnlyDesc": "মোবাইল ডেটা ব্যবহার করে বড় ফাইল ও ছবি আপলোড করবেন না"
+    "wifiOnlyDesc": "মোবাইল ডেটা ব্যবহার করে বড় ফাইল ও ছবি আপলোড করবেন না",
+    "cacheLimit": "ডাউনলোড করা ফাইলের সীমা",
+    "cacheLimitDesc": "সবচেয়ে পুরোনো খোলা ফাইল আগে সরবে। মূল ফাইল সার্ভারে থাকবে"
   },
   "planning": {
     "billsAndSubscriptions": "বিল ও সাবস্ক্রিপশন",
@@ -837,7 +897,33 @@
     "orPasteCsv": "অথবা CSV টেক্সট পেস্ট করুন",
     "parsedPreview": "পাওয়া গেছে",
     "confirmImport": "যাচাই করে ইমপোর্ট সম্পন্ন করুন",
-    "importSuccess": "{{imported}}টি লেনদেন সফলভাবে যুক্ত হয়েছে ({{skipped}}টি ডুপ্লিকেট বাদ দেওয়া হয়েছে)"
+    "importSuccess": "{{imported}}টি লেনদেন সফলভাবে যুক্ত হয়েছে ({{skipped}}টি ডুপ্লিকেট বাদ দেওয়া হয়েছে)",
+    "quarterLabel": "প্রান্তিক {{q}}, {{year}}",
+    "yearLabel": "{{year}}",
+    "previousPeriod": "আগের সময়",
+    "nextPeriod": "পরের সময়",
+    "inCategory": "{{name}}-এ খরচ",
+    "cashFlow": "নগদ প্রবাহ",
+    "cashFlowNote": "প্রতিদিন আয় বাদ খরচ, যোগ হতে হতে",
+    "categoryTrends": "খাতভিত্তিক খরচ, গত ৬ মাস",
+    "netWorthOverTime": "সময়ের সাথে নিট সম্পদ",
+    "byAccount": "অ্যাকাউন্ট অনুযায়ী",
+    "byTag": "ট্যাগ অনুযায়ী",
+    "byBook": "খাতা অনুযায়ী",
+    "inOut": "আয় {{income}} · খরচ {{expense}}",
+    "denaPaona": "দেনা-পাওনা",
+    "owesYou": "আপনার পাওনা",
+    "youOwe": "আপনার দেনা",
+    "matchColumns": "কলাম মিলিয়ে নিন",
+    "matchColumnsHint": "আপনার ফাইলের কোন কলামে কোন তথ্য আছে, বেছে দিন",
+    "csvField_date": "তারিখ",
+    "csvField_amount": "পরিমাণ",
+    "csvField_type": "আয় না খরচ",
+    "csvField_account": "অ্যাকাউন্ট",
+    "csvField_category": "খাত",
+    "csvField_note": "নোট",
+    "csvNotInFile": "এই ফাইলে নেই",
+    "parsedPreviewCount": "প্রিভিউ: {{count}}টি সারি"
   },
   "tools": {
     "zakat": "যাকাত",
@@ -1039,7 +1125,11 @@
     "fromTohobil": "তহবিল থেকে বার্তা",
     "remindersTitle": "রিমাইন্ডার",
     "pushOn": "পুশ নোটিফিকেশন চালু আছে",
-    "pushOnHint": "নিরাপত্তা সতর্কতা ও আপনার বেছে নেওয়া বার্তা এই ফোনে আসবে"
+    "pushOnHint": "নিরাপত্তা সতর্কতা ও আপনার বেছে নেওয়া বার্তা এই ফোনে আসবে",
+    "askTitle": "এই ফোনে সতর্কতা পান",
+    "askBody": "আপনার অ্যাকাউন্টে নতুন সাইন-ইন, পরিশোধের তারিখ আর সাপোর্টের উত্তর জানাবে তহবিল। কোন অফার পাবেন, তা আপনিই বেছে নেবেন।",
+    "askEnable": "নোটিফিকেশন চালু করুন",
+    "askLater": "এখন না"
   },
   "backup": {
     "title": "ব্যাকআপ ও ডেটা স্থান্তর",
@@ -1126,5 +1216,77 @@
     "totalAmount": "মোট টাকা",
     "tax": "ভ্যাট / ট্যাক্স",
     "applyToQuickAdd": "কুইক এডে যুক্ত করুন"
+  },
+  "setup": {
+    "title": "আপনার হিসাব সাজান",
+    "lead": "আজ আপনার কাছে যা আছে তা লিখুন। পরে যেকোনো সময় বদলাতে পারবেন।",
+    "walletsTitle": "মোবাইল ওয়ালেট ও ব্যাংক",
+    "bank": "ব্যাংক",
+    "balanceOf": "{{name}}-এর ব্যালেন্স",
+    "debtsTitle": "আগের দেনা-পাওনা",
+    "debtsHint": "আগে থেকে থাকা দেনা-পাওনা এখানে লিখুন। কোনো অ্যাকাউন্ট থেকে টাকা কাটা হবে না।",
+    "personName": "ব্যক্তির নাম",
+    "addDebt": "ব্যক্তি যোগ করুন",
+    "start": "তহবিল ব্যবহার শুরু করুন",
+    "skip": "পরে করব",
+    "invalidAmount": "টাকার পরিমাণ ঠিক আছে কি না দেখে আবার চেষ্টা করুন"
+  },
+  "help": {
+    "search": "সাহায্যে খুঁজুন",
+    "noResults": "কোনো লেখা মেলেনি",
+    "stillStuck": "উত্তর পাননি? আমাদের লিখুন, অ্যাপেই উত্তর পাবেন।",
+    "contact": "সাপোর্টে লিখুন"
+  },
+  "feedback": {
+    "lead": "কী সমস্যা হয়েছে বা কী চান, লিখুন। একটি স্ক্রিনশট দিলে সুবিধা হয়।",
+    "subject": "বিষয়",
+    "message": "বার্তা",
+    "defaultSubject": "অ্যাপ নিয়ে মতামত",
+    "addScreenshot": "স্ক্রিনশট যোগ করুন",
+    "removeScreenshot": "স্ক্রিনশট সরান",
+    "screenshot": "স্ক্রিনশট",
+    "send": "পাঠান",
+    "sent": "পাঠানো হয়েছে। উত্তর পাবেন ‘আমার সাপোর্ট অনুরোধ’-এ",
+    "failed": "পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন",
+    "tooShort": "অন্তত কয়েকটি শব্দ লিখুন"
+  },
+  "support": {
+    "allTickets": "সব অনুরোধ",
+    "team": "তহবিল সাপোর্ট",
+    "replyPlaceholder": "উত্তর লিখুন",
+    "send": "পাঠান",
+    "empty": "আপনি এখনো সাপোর্টে লেখেননি",
+    "loadFailed": "কথোপকথন খোলা যায়নি",
+    "replyFailed": "উত্তর পাঠানো যায়নি",
+    "status_new": "পাঠানো হয়েছে",
+    "status_open": "চলছে",
+    "status_waiting": "আপনার উত্তরের অপেক্ষা",
+    "status_resolved": "সমাধান হয়েছে"
+  },
+  "homeCards": {
+    "stats": "ব্যালেন্স",
+    "accounts": "অ্যাকাউন্ট",
+    "insight": "পরামর্শ",
+    "upcoming": "সামনে যা আছে",
+    "budgets": "ঝুঁকিতে থাকা বাজেট",
+    "goals": "লক্ষ্য",
+    "recent": "সাম্প্রতিক লেনদেন"
+  },
+  "accounts": {
+    "type_cash": "নগদ",
+    "type_mobile_wallet": "মোবাইল ওয়ালেট",
+    "type_bank": "ব্যাংক",
+    "type_card": "ক্রেডিট কার্ড",
+    "type_other": "অন্যান্য",
+    "used": "ব্যবহৃত {{amount}}",
+    "available": "বাকি সীমা {{amount}}",
+    "cardDays": "স্টেটমেন্টের তারিখ {{statement}} · পরিশোধের তারিখ {{due}}",
+    "actualBalance": "আজকের আসল ব্যালেন্স",
+    "actualOwed": "আজ কার্ডে কত দেনা",
+    "reconcile": "মিলিয়ে নিন",
+    "reconciled": "{{amount}} সমন্বয় করা হয়েছে",
+    "alreadyMatches": "ব্যালেন্স আগেই মিলে আছে",
+    "noActivity": "এখনো কোনো লেনদেন নেই",
+    "statementLimit": "সর্বশেষ ২০০টি দেখানো হচ্ছে"
   }
 }

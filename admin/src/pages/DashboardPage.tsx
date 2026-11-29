@@ -39,6 +39,7 @@ interface DashboardData {
     status: string;
     created_at: string;
   }>;
+  retention?: Array<{ week_start: string; size: number; retention: Array<number | null> }>;
   alerts: Array<{
     type: string;
     title: string;
@@ -62,6 +63,7 @@ export function DashboardPage() {
   }
 
   const { kpi, charts, recent_users, alerts } = data;
+  const retention = data.retention ?? [];
 
   function formatBytes(bytes: number) {
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -203,6 +205,45 @@ export function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Weekly retention cohorts */}
+      {retention.length > 0 && (
+        <div className="surface-card" style={{ padding: 24 }}>
+          <h3 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 4px' }}>Weekly retention</h3>
+          <p style={{ color: 'var(--admin-muted)', fontSize: 13, margin: '0 0 16px' }}>
+            Share of each week's new users who opened the app in each following week.
+          </p>
+          <div className="table-container">
+            <table className="admin-table retention-table">
+              <thead>
+                <tr>
+                  <th style={{ textAlign: 'left' }}>Signed up week of</th>
+                  <th>Users</th>
+                  {retention[0].retention.map((_, w) => (
+                    <th key={w}>Week {w}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {retention.map((row) => (
+                  <tr key={row.week_start}>
+                    <td style={{ textAlign: 'left' }}>{row.week_start}</td>
+                    <td>{row.size}</td>
+                    {retention[0].retention.map((_, w) => {
+                      const value = row.retention[w];
+                      return (
+                        <td key={w} style={{ background: value == null ? undefined : `rgba(20, 184, 166, ${Math.min(0.85, value / 100)})`, color: value != null && value > 55 ? '#fff' : undefined }}>
+                          {value == null ? '' : `${value}%`}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Recent Users Table */}
       <div className="surface-card" style={{ padding: 24 }}>

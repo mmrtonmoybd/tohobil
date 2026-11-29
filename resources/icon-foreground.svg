@@ -18,9 +18,13 @@
   </g>
 
   <!-- Vector-drawn Taka Sign "৳" -->
-  <g fill="#14B8A6">
-    <path d="M 188 180 C 177 180 167 188 167 199 C 167 210 175 217 186 217 C 196 217 203 211 206 203 C 209 210 216 216 225 216 C 237 216 244 207 244 196 L 244 186 L 230 186 L 230 196 C 230 200 227 203 223 203 C 219 203 215 199 215 193 L 215 180 Z M 186 192 C 190 192 194 195 194 199 C 194 203 190 205 186 205 C 183 205 179 203 179 199 C 179 195 183 192 186 192 Z" />
-    <path d="M 230 204 L 230 262 C 230 266 227 269 223 269 C 219 269 216 266 216 262 L 216 245 L 202 245 L 202 262 C 202 273 211 282 223 282 C 235 282 244 273 244 262 L 244 204 Z" />
-    <rect x="206" y="228" width="48" height="13" rx="6.5" fill="#6366F1" />
+  <g transform="translate(36.8 30) scale(0.7)" fill="none" stroke="url(#takaIconforeground)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+
+    <linearGradient id="takaIconforeground" gradientUnits="userSpaceOnUse" x1="190" y1="190" x2="310" y2="350"><stop offset="0%" stop-color="#14B8A6" /><stop offset="100%" stop-color="#6366F1" /></linearGradient>
+
+    <path d="M 192 222 C 192 196 228 190 240 214 L 240 318 C 240 352 296 356 302 320 C 306 296 282 290 270 306" />
+
+    <path d="M 204 262 L 290 262" />
+
   </g>
 </svg>

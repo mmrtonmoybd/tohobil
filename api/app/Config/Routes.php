@@ -4,6 +4,8 @@ use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
 $routes->get('/', 'Home::index');
+$routes->get('privacy', 'Web\Legal::privacy');
+$routes->get('terms', 'Web\Legal::terms');
 $routes->get('delete-account', 'Web\AccountDeletion::index');
 $routes->post('delete-account/otp', 'Web\AccountDeletion::sendOtp');
 $routes->post('delete-account', 'Web\AccountDeletion::confirm');
@@ -121,12 +123,15 @@ $routes->group('admin-api/v1', ['namespace'=>'App\Controllers\Admin'], static fu
         $routes->get('support', 'Support::index', ['filter' => 'adminpermission:support.view']);
         $routes->get('support/(:num)', 'Support::show/$1', ['filter' => 'adminpermission:support.view']);
         $routes->post('support/(:num)/reply', 'Support::reply/$1', ['filter' => 'adminpermission:support.reply']);
+        $routes->get('support/(:num)/screenshot', 'Support::screenshot/$1', ['filter' => 'adminpermission:support.view']);
         $routes->put('support/(:num)/status', 'Support::updateStatus/$1', ['filter' => 'adminpermission:support.reply']);
 
         $routes->get('content/faq', 'Content::faqIndex', ['filter' => 'adminpermission:content.manage']);
         $routes->post('content/faq', 'Content::faqStore', ['filter' => 'adminpermission:content.manage']);
         $routes->put('content/faq/(:num)', 'Content::faqUpdate/$1', ['filter' => 'adminpermission:content.manage']);
         $routes->delete('content/faq/(:num)', 'Content::faqDelete/$1', ['filter' => 'adminpermission:content.manage']);
+        $routes->get('content/legal', 'Content::legalIndex', ['filter' => 'adminpermission:content.manage']);
+        $routes->post('content/legal', 'Content::legalUpdate', ['filter' => 'adminpermission:content.manage']);
 
         $routes->get('storage', 'Storage::index', ['filter' => 'adminpermission:files.view']);
         $routes->post('storage/cleanup', 'Storage::cleanup', ['filter' => 'adminpermission:files.view']);
@@ -142,6 +147,7 @@ $routes->group('admin-api/v1', ['namespace'=>'App\Controllers\Admin'], static fu
 
         $routes->get('sms', 'Sms::index', ['filter' => 'adminpermission:sms.view']);
         $routes->post('sms/test', 'Sms::test', ['filter' => 'adminpermission:sms.manage']);
+        $routes->post('sms/settings', 'Sms::settings', ['filter' => 'adminpermission:sms.manage']);
 
         $routes->get('security', 'SecurityCenter::index', ['filter' => 'adminpermission:security.view']);
         $routes->delete('security/sessions/(:num)', 'SecurityCenter::revokeSession/$1', ['filter' => 'adminpermission:security.view']);

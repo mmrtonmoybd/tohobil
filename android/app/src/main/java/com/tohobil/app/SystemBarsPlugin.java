@@ -12,7 +12,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-@CapacitorPlugin(name = "SystemBars")
+@CapacitorPlugin(name = "TohobilSystemBars")
 public class SystemBarsPlugin extends Plugin {
     @PluginMethod
     public void setAppearance(PluginCall call) {
@@ -24,10 +24,14 @@ public class SystemBarsPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             Window window = getActivity().getWindow();
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            // Android 15 draws edge to edge, so the bar colors come from what is behind them.
+            window.getDecorView().setBackgroundColor(parsed);
+            window.setStatusBarColor(parsed);
             window.setNavigationBarColor(parsed);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.setNavigationBarContrastEnforced(false);
             WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
             controller.setAppearanceLightNavigationBars(!dark);
+            controller.setAppearanceLightStatusBars(!dark);
             call.resolve(new JSObject());
         });
     }

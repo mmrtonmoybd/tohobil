@@ -35,7 +35,22 @@
     "emptyBody": "Keep your money story in one place.",
     "add": "Add a transaction",
     "listView": "List view",
-    "calendarView": "Calendar view"
+    "calendarView": "Calendar view",
+    "filterPerson": "Person",
+    "allPeople": "All people",
+    "filterDate": "Date",
+    "rangeAll": "All dates",
+    "rangeThisMonth": "This month",
+    "rangeLastMonth": "Last month",
+    "range30": "Last 30 days",
+    "rangeCustom": "Pick dates",
+    "from": "From",
+    "to": "To",
+    "selected": "{{count}} selected",
+    "changeCategory": "Move to category",
+    "exportSelected": "Export selected",
+    "bulkDeleted": "{{count}} deleted",
+    "bulkRecategorized": "{{count}} moved"
   },
   "debts": {
     "title": "Dena-Paona",
@@ -67,7 +82,10 @@
     "profile": "Profile",
     "security": "Security",
     "notifications": "Notifications",
-    "backup": "Backup & Data"
+    "backup": "Backup & Data",
+    "help": "Help",
+    "feedback": "Send feedback",
+    "support": "My support requests"
   },
   "quickAdd": {
     "title": "Quick add",
@@ -102,7 +120,27 @@
     "monthStartDayUpdated": "Month start day set to day {{day}}",
     "aboutApp": "About Tohobil",
     "privacyPolicy": "Privacy Policy",
-    "webAccountDeletion": "Web Account Deletion Portal"
+    "webAccountDeletion": "Web Account Deletion Portal",
+    "saved": "Saved",
+    "followLanguage": "Follow language",
+    "numberGrouping": "Number grouping",
+    "groupingAuto": "Automatic",
+    "groupingLakh": "Lakh and crore",
+    "groupingInternational": "Thousands",
+    "defaultAccount": "Default account",
+    "defaultAccountDesc": "Picked first in Quick Add",
+    "lastUsed": "Last used",
+    "homeLayout": "Home screen",
+    "homeLayoutDesc": "Reorder or hide cards",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "showCard": "Show {{name}}",
+    "rateApp": "Rate Tohobil",
+    "terms": "Terms of use",
+    "developedBy": "Developed by",
+    "developerName": "Moshiur Rahman",
+    "version": "Version {{version}}",
+    "aboutBody": "Tohobil keeps your cash, mobile wallets, bank accounts and dena-paona in one place. It works without internet, keeps your data encrypted on this phone and backs it up when you are online."
   },
   "a11y": {
     "showBalance": "Show balance",
@@ -275,7 +313,8 @@
     "searchResults": "Results",
     "categoryName": "Category name",
     "icon": "Icon",
-    "color": "Color"
+    "color": "Color",
+    "noteSuggestions": "Earlier notes"
   },
   "categories": {
     "food": "Food and bazar",
@@ -304,7 +343,8 @@
     "profit": "Profit/interest",
     "bonus": "Bonus",
     "gift": "Gift",
-    "otherIncome": "Other"
+    "otherIncome": "Other",
+    "balance_adjustment": "Balance adjustment"
   },
   "debtFlow": {
     "addPerson": "Add person",
@@ -403,7 +443,8 @@
     "noActiveDebts": "No active balance",
     "waived": "Written off",
     "reminderCopied": "Reminder copied. Paste it into SMS or WhatsApp.",
-    "loanActivity": "Loans"
+    "loanActivity": "Loans",
+    "pickPerson": "Pick a person to see their dena-paona"
   },
   "identity": {
     "slide1Title": "Welcome to Tohobil",
@@ -428,7 +469,7 @@
     "genericError": "Something went wrong. Try again.",
     "loginAction": "Sign in",
     "registerAction": "Create account",
-    "resetAction": "Reset password",
+    "resetAction": "Set new password",
     "forgotPassword": "Forgot password?",
     "resetUnavailable": "Password reset by text message is turned off. Sign in with your password. If you are already signed in, change it from Profile.",
     "phoneChangeUnavailable": "Changing a phone number by text message is turned off.",
@@ -507,7 +548,23 @@
     "englishDescription": "International formats",
     "bengaliDescription": "Bangladeshi money and local formats",
     "namePlaceholder": "Your full name",
-    "codePlaceholder": "6-digit code"
+    "codePlaceholder": "6-digit code",
+    "codeSent": "If this number has an account, we sent a 6-digit code to it",
+    "codeLabel": "6-digit code",
+    "resetDone": "Password changed. Sign in with the new password",
+    "invalidCode": "The code is wrong or has expired",
+    "phoneVerified": "Verified",
+    "phoneNotVerified": "Not verified",
+    "verifyPhone": "Verify phone number",
+    "newPhone": "New phone number",
+    "confirmCode": "Confirm code",
+    "codeSentTo": "We sent a code to {{phone}}",
+    "resetLead": "Enter your phone number and we'll text you a code",
+    "resetCodeLead": "Enter the code and choose a new password",
+    "noAccount": "New to Tohobil?",
+    "haveAccount": "Already have an account?",
+    "slides": "Introduction",
+    "slideN": "Slide {{n}}"
   },
   "sync": {
     "title": "Backup and sync",
@@ -606,7 +663,8 @@
     "saved": "Document updated",
     "created": "Document saved",
     "deleted": "Document deleted",
-    "files": "files"
+    "files": "files",
+    "alreadyAttached": "This file is already attached here"
   },
   "storage": {
     "title": "Storage and attachments",
@@ -616,7 +674,9 @@
     "clearCache": "Clear Downloaded Cache",
     "cacheCleared": "Local cache cleared successfully",
     "wifiOnlyTitle": "Upload on Wi-Fi only",
-    "wifiOnlyDesc": "Do not upload large file attachments over cellular mobile data"
+    "wifiOnlyDesc": "Do not upload large file attachments over cellular mobile data",
+    "cacheLimit": "Downloaded files limit",
+    "cacheLimitDesc": "Oldest opened files are removed first. Your originals stay on the server"
   },
   "planning": {
     "billsAndSubscriptions": "Bills & Subscriptions",
@@ -837,7 +897,33 @@
     "orPasteCsv": "Or paste CSV text",
     "parsedPreview": "Parsed preview",
     "confirmImport": "Confirm and import transactions",
-    "importSuccess": "Imported {{imported}} transactions ({{skipped}} duplicates skipped)"
+    "importSuccess": "Imported {{imported}} transactions ({{skipped}} duplicates skipped)",
+    "quarterLabel": "Q{{q}} {{year}}",
+    "yearLabel": "{{year}}",
+    "previousPeriod": "Previous period",
+    "nextPeriod": "Next period",
+    "inCategory": "In {{name}}",
+    "cashFlow": "Cash flow",
+    "cashFlowNote": "Money in minus money out, day by day",
+    "categoryTrends": "Category trends, last 6 months",
+    "netWorthOverTime": "Net worth over time",
+    "byAccount": "By account",
+    "byTag": "By tag",
+    "byBook": "By book",
+    "inOut": "In {{income}} · out {{expense}}",
+    "denaPaona": "Dena-paona",
+    "owesYou": "Owes you",
+    "youOwe": "You owe",
+    "matchColumns": "Match the columns",
+    "matchColumnsHint": "Tell Tohobil which column in your file holds each field",
+    "csvField_date": "Date",
+    "csvField_amount": "Amount",
+    "csvField_type": "Income or expense",
+    "csvField_account": "Account",
+    "csvField_category": "Category",
+    "csvField_note": "Note",
+    "csvNotInFile": "Not in this file",
+    "parsedPreviewCount": "Preview: {{count}} rows"
   },
   "tools": {
     "zakat": "Zakat",
@@ -1039,7 +1125,11 @@
     "fromTohobil": "Messages from Tohobil",
     "remindersTitle": "Reminders",
     "pushOn": "Push notifications are on",
-    "pushOnHint": "Security alerts and the messages you choose arrive on this phone"
+    "pushOnHint": "Security alerts and the messages you choose arrive on this phone",
+    "askTitle": "Get alerts on this phone",
+    "askBody": "Tohobil tells you about sign-ins to your account, due dates and replies from support. You choose which offers to get.",
+    "askEnable": "Turn on notifications",
+    "askLater": "Not now"
   },
   "backup": {
     "title": "Backup & Data Portability",
@@ -1126,5 +1216,77 @@
     "totalAmount": "Total Amount",
     "tax": "Tax / VAT",
     "applyToQuickAdd": "Apply to Quick Add"
+  },
+  "setup": {
+    "title": "Set up your money",
+    "lead": "Enter what you have today. You can change any of it later.",
+    "walletsTitle": "Mobile wallets and bank",
+    "bank": "Bank",
+    "balanceOf": "Balance of {{name}}",
+    "debtsTitle": "Money already lent or borrowed",
+    "debtsHint": "Add old dena-paona here. It is recorded without moving money from an account.",
+    "personName": "Person's name",
+    "addDebt": "Add a person",
+    "start": "Start using Tohobil",
+    "skip": "Set up later",
+    "invalidAmount": "Check the amounts and try again"
+  },
+  "help": {
+    "search": "Search help",
+    "noResults": "No articles match",
+    "stillStuck": "Can't find an answer? Write to us and we'll reply in the app.",
+    "contact": "Write to support"
+  },
+  "feedback": {
+    "lead": "Tell us what went wrong or what you'd like. A screenshot helps.",
+    "subject": "Subject",
+    "message": "Message",
+    "defaultSubject": "App feedback",
+    "addScreenshot": "Add a screenshot",
+    "removeScreenshot": "Remove screenshot",
+    "screenshot": "Screenshot",
+    "send": "Send",
+    "sent": "Sent. We'll reply in My support requests",
+    "failed": "Couldn't send. Check your internet and try again",
+    "tooShort": "Write at least a few words"
+  },
+  "support": {
+    "allTickets": "All requests",
+    "team": "Tohobil support",
+    "replyPlaceholder": "Write a reply",
+    "send": "Send",
+    "empty": "You haven't contacted support yet",
+    "loadFailed": "Couldn't load this conversation",
+    "replyFailed": "Couldn't send the reply",
+    "status_new": "Sent",
+    "status_open": "Open",
+    "status_waiting": "Waiting for you",
+    "status_resolved": "Resolved"
+  },
+  "homeCards": {
+    "stats": "Balances",
+    "accounts": "Accounts",
+    "insight": "Insight",
+    "upcoming": "Coming up",
+    "budgets": "Budgets at risk",
+    "goals": "Goals",
+    "recent": "Recent transactions"
+  },
+  "accounts": {
+    "type_cash": "Cash",
+    "type_mobile_wallet": "Mobile wallets",
+    "type_bank": "Banks",
+    "type_card": "Credit cards",
+    "type_other": "Other",
+    "used": "Used {{amount}}",
+    "available": "Available {{amount}}",
+    "cardDays": "Statement day {{statement}} · due day {{due}}",
+    "actualBalance": "Actual balance today",
+    "actualOwed": "Amount you owe today",
+    "reconcile": "Match",
+    "reconciled": "Adjusted by {{amount}}",
+    "alreadyMatches": "Balance already matches",
+    "noActivity": "No activity yet",
+    "statementLimit": "Showing the latest 200 records"
   }
 }

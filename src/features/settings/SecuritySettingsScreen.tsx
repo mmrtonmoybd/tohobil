@@ -1,3 +1,4 @@
+import { formatDate } from '../../lib/dates';
 import React, { useState, useEffect } from 'react';
 import { IonPage, IonContent } from '@ionic/react';
 import { useTranslation } from 'react-i18next';
@@ -357,7 +358,7 @@ export function SecuritySettingsScreen({
                         {sess.device_name || 'Device'} {sess.is_current && <span style={{ color: 'var(--app-accent)', fontSize: 12 }}>(Current)</span>}
                       </div>
                       <div style={{ fontSize: 12, color: 'var(--app-muted)' }}>
-                        {sess.platform || 'Mobile'} · {new Date(sess.last_used_at).toLocaleDateString()}
+                        {sess.platform || 'Mobile'} · {formatDate(sess.last_used_at)}
                       </div>
                     </div>
                     {!sess.is_current && (

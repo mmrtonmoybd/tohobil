@@ -1,3 +1,5 @@
+import { saveFile } from '../../lib/saveFile';
+import { formatTime } from '../../lib/dates';
 import { useState } from 'react';
 import { IonPage, IonContent } from '@ionic/react';
 import { useTranslation } from 'react-i18next';
@@ -115,15 +117,7 @@ export function BackupDataSettingsScreen({
       if (!response.ok) {
         throw new Error('Export failed');
       }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `tohobil-data-${new Date().toISOString().slice(0, 10)}.zip`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      await saveFile(`tohobil-data-${new Date().toISOString().slice(0, 10)}.zip`, await response.blob(), 'application/zip');
       onToast(t('backup.zipDownloadedSuccess'));
     } catch {
       onToast(t('backup.zipDownloadFailed'));
@@ -155,7 +149,7 @@ export function BackupDataSettingsScreen({
                 <div>
                   <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t('sync.title')}</h3>
                   <p style={{ margin: 0, fontSize: 13, color: 'var(--app-muted)' }}>
-                    {lastSyncTime ? `${t('sync.lastSync')}: ${new Date(lastSyncTime).toLocaleTimeString()}` : t('sync.notSyncedYet')}
+                    {lastSyncTime ? `${t('sync.lastSync')}: ${formatTime(lastSyncTime)}` : t('sync.notSyncedYet')}
                   </p>
                 </div>
               </div>

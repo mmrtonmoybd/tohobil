@@ -1,3 +1,4 @@
+import { saveFile } from '../../lib/saveFile';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   IonButton,
@@ -10,6 +11,8 @@ import {
 } from '@ionic/react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { monthRange } from '../../lib/displayPrefs';
+import { ReportsExtras } from './ReportsExtras';
 import { Haptics, NotificationType } from '@capacitor/haptics';
 import { useMoney } from '../money/store';
 import { getReportData, importTransactionsFromCsv, listTransactions } from '../../db/repository';
@@ -20,6 +23,10 @@ import {
   exportTransactionsToCsv,
   exportTransactionsToExcelXml,
   parseCsvRows,
+  guessCsvMapping,
+  csvRowType,
+  CSV_FIELDS,
+  type CsvMapping,
   shareOrPrintReportPdf,
 } from '../../lib/exportImport';
 
@@ -43,27 +50,40 @@ export function ReportsScreen({
 
   const { from, to, label } = useMemo(() => {
     const now = new Date();
+    const locale = i18n.language === 'bn' ? 'bn-BD' : 'en-GB';
     if (periodPreset === 'this_month' || periodPreset === 'last_month') {
-      const targetMonth = now.getMonth() + offsetMonths - (periodPreset === 'last_month' ? 1 : 0);
-      const start = new Date(now.getFullYear(), targetMonth, 1).getTime();
-      const end = new Date(now.getFullYear(), targetMonth + 1, 1).getTime();
-      const d = new Date(now.getFullYear(), targetMonth, 1);
-      const str = d.toLocaleDateString(i18n.language === 'bn' ? 'bn-BD' : 'en-GB', {
-        month: 'long',
-        year: 'numeric',
-      });
-      return { from: start, to: end, label: str };
+      const current = monthRange(now);
+      const anchor = new Date(current.from);
+      anchor.setMonth(anchor.getMonth() + offsetMonths - (periodPreset === 'last_month' ? 1 : 0));
+      const range = monthRange(anchor);
+      const str = new Date(range.from).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+      return { ...range, label: str };
     } else if (periodPreset === 'quarter') {
-      const q = Math.floor(now.getMonth() / 3);
-      const start = new Date(now.getFullYear(), q * 3, 1).getTime();
-      const end = new Date(now.getFullYear(), (q + 1) * 3, 1).getTime();
-      return { from: start, to: end, label: `Q${q + 1} ${now.getFullYear()}` };
+      const q = Math.floor(now.getMonth() / 3) + offsetMonths;
+      const start = new Date(now.getFullYear(), q * 3, 1);
+      const end = new Date(now.getFullYear(), q * 3 + 3, 1);
+      const quarter = Math.floor(start.getMonth() / 3) + 1;
+      return { from: start.getTime(), to: end.getTime(), label: t('reports.quarterLabel', { q: quarter, year: start.getFullYear() }) };
     } else {
-      const start = new Date(now.getFullYear(), 0, 1).getTime();
-      const end = new Date(now.getFullYear() + 1, 0, 1).getTime();
-      return { from: start, to: end, label: `${now.getFullYear()}` };
+      const year = now.getFullYear() + offsetMonths;
+      return { from: new Date(year, 0, 1).getTime(), to: new Date(year + 1, 0, 1).getTime(), label: t('reports.yearLabel', { year }) };
     }
-  }, [periodPreset, offsetMonths, i18n.language]);
+  }, [periodPreset, offsetMonths, i18n.language, t]);
+
+  // Swipe left/right on the report to move between periods.
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const onSwipeStart = (e: React.TouchEvent) => {
+    swipeStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onSwipeEnd = (e: React.TouchEvent) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    setOffsetMonths((m) => m + (dx < 0 ? 1 : -1));
+  };
 
   const [report, setReport] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -74,6 +94,8 @@ export function ReportsScreen({
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [csvTextToImport, setCsvTextToImport] = useState('');
   const [parsedImportRows, setParsedImportRows] = useState<CsvImportRow[]>([]);
+  const [rawImportRows, setRawImportRows] = useState<Array<Record<string, string>>>([]);
+  const [importMapping, setImportMapping] = useState<CsvMapping | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -84,7 +106,13 @@ export function ReportsScreen({
     void getReportData(bookId, from, to)
       .then((data) => {
         if (active) {
-          setReport(data);
+          setReport({
+            ...data,
+            categories: data.categories.map((c) => ({
+              ...c,
+              name: c.name || (c.i18nKey ? i18n.t(`categories.${c.i18nKey}`) : i18n.t('money.uncategorized')),
+            })),
+          });
           setLoading(false);
         }
       })
@@ -94,7 +122,7 @@ export function ReportsScreen({
     return () => {
       active = false;
     };
-  }, [bookId, from, to]);
+  }, [bookId, from, to, i18n]);
 
   // Compute on-device insights
   const insights: Insight[] = useMemo(() => {
@@ -108,7 +136,7 @@ export function ReportsScreen({
         categoryId: c.categoryId,
         categoryName: c.name,
         currentAmount: c.amount,
-        previousAmount: 0,
+        previousAmount: c.previousAmount,
       })),
       budgetsAtRisk: [],
       billsDueSoon: [],
@@ -146,45 +174,46 @@ export function ReportsScreen({
   };
 
   const handleParseCsv = (text: string) => {
-    const rawRows = parseCsvRows(text);
-    const defaultAccId = accounts[0]?.id ?? '';
+    const rows = parseCsvRows(text);
+    setRawImportRows(rows);
+    const mapping = guessCsvMapping(rows.length ? Object.keys(rows[0]) : []);
+    setImportMapping(mapping);
+    setParsedImportRows(mapImportRows(rows, mapping));
+  };
 
-    const converted: CsvImportRow[] = rawRows.map((r) => {
-      // Find date
-      const dateVal = r.date || r.occurred_at || r['তারিখ'] || new Date().toISOString().slice(0, 10);
-      // Find amount
-      const rawAmt = r.amount || r['পরিমাণ'] || '0';
-      const accountCurrency =
-        accounts.find((a) => a.name.toLowerCase() === (r.account || r['অ্যাকাউন্ট'] || '').toLowerCase())
-          ?.currency ?? currency;
+  const mapImportRows = (rows: Array<Record<string, string>>, mapping: CsvMapping): CsvImportRow[] => {
+    const defaultAccId = accounts[0]?.id ?? '';
+    const pick = (r: Record<string, string>, field: keyof CsvMapping) => (mapping[field] ? (r[mapping[field]] ?? '') : '');
+    const categoryName = (c: (typeof categories)[number]) => (c.name ?? t(`categories.${c.i18n_key}`)).toLowerCase();
+    return rows.map((r) => {
+      const accName = pick(r, 'account').toLowerCase();
+      const matchedAcc =
+        accounts.find((a) => a.name.toLowerCase() === accName || (a.name === 'cash' && accName === t('money.cashInHand').toLowerCase())) ??
+        accounts[0];
+      const rawAmt = pick(r, 'amount') || '0';
       let minor: number;
       try {
-        minor = Math.abs(parseMinor(String(rawAmt), accountCurrency));
+        minor = Math.abs(parseMinor(rawAmt.replace(/^[+−]/, '').replace(/^-/, ''), matchedAcc?.currency ?? currency));
       } catch {
         minor = 0;
       }
-      // Find type
-      const rawType = (r.type || r['ধরন'] || 'expense').toLowerCase();
-      const type: 'expense' | 'income' | 'transfer' =
-        rawType.includes('in') ? 'income' : rawType.includes('trans') ? 'transfer' : 'expense';
-      // Find account
-      const accName = (r.account || r['অ্যাকাউন্ট'] || '').toLowerCase();
-      const matchedAcc = accounts.find((a) => a.name.toLowerCase() === accName) ?? accounts[0];
-      // Find category
-      const catName = (r.category || r['খাত'] || '').toLowerCase();
-      const matchedCat = categories.find((c) => c.name?.toLowerCase() === catName);
-
+      const catName = pick(r, 'category').toLowerCase();
       return {
-        date: dateVal,
-        amount: Math.abs(minor),
-        type,
+        date: pick(r, 'date') || new Date().toISOString().slice(0, 10),
+        amount: minor,
+        type: csvRowType(pick(r, 'type'), rawAmt),
         accountId: matchedAcc?.id || defaultAccId,
-        categoryId: matchedCat?.id,
-        note: r.note || r['নোট'] || r.description || '',
+        categoryId: catName ? categories.find((c) => categoryName(c) === catName)?.id : undefined,
+        note: pick(r, 'note'),
       };
     });
+  };
 
-    setParsedImportRows(converted);
+  const changeMapping = (field: keyof CsvMapping, header: string) => {
+    if (!importMapping) return;
+    const next = { ...importMapping, [field]: header };
+    setImportMapping(next);
+    setParsedImportRows(mapImportRows(rawImportRows, next));
   };
 
   const handleCommitImport = async () => {
@@ -211,13 +240,7 @@ export function ReportsScreen({
     if (!bookId) return;
     const txs = await listTransactions({ bookId, from, to, limit: 1000 });
     const csv = exportTransactionsToCsv(txs, currency, i18n.language);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `tohobil-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    await saveFile(`tohobil-transactions-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
     setExportModalOpen(false);
     onToast(t('reports.exportReady'));
   };
@@ -226,13 +249,7 @@ export function ReportsScreen({
     if (!bookId) return;
     const txs = await listTransactions({ bookId, from, to, limit: 1000 });
     const xml = exportTransactionsToExcelXml(txs, currency, activeBook?.name || 'Tohobil');
-    const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `tohobil-report-${new Date().toISOString().slice(0, 10)}.xls`;
-    a.click();
-    URL.revokeObjectURL(url);
+    await saveFile(`tohobil-report-${new Date().toISOString().slice(0, 10)}.xls`, xml, 'application/vnd.ms-excel');
     setExportModalOpen(false);
     onToast(t('reports.exportReady'));
   };
@@ -293,14 +310,20 @@ export function ReportsScreen({
             <button
               type="button"
               className={`choice ${periodPreset === 'quarter' ? 'selected' : ''}`}
-              onClick={() => setPeriodPreset('quarter')}
+              onClick={() => {
+                setPeriodPreset('quarter');
+                setOffsetMonths(0);
+              }}
             >
               {t('reports.quarter')}
             </button>
             <button
               type="button"
               className={`choice ${periodPreset === 'year' ? 'selected' : ''}`}
-              onClick={() => setPeriodPreset('year')}
+              onClick={() => {
+                setPeriodPreset('year');
+                setOffsetMonths(0);
+              }}
             >
               {t('reports.year')}
             </button>
@@ -322,7 +345,7 @@ export function ReportsScreen({
               type="button"
               className="icon-button"
               onClick={() => setOffsetMonths((m) => m - 1)}
-              disabled={periodPreset === 'year' || periodPreset === 'quarter'}
+              aria-label={t('reports.previousPeriod')}
             >
               <span className="material-symbols-rounded">chevron_left</span>
             </button>
@@ -331,7 +354,7 @@ export function ReportsScreen({
               type="button"
               className="icon-button"
               onClick={() => setOffsetMonths((m) => m + 1)}
-              disabled={periodPreset === 'year' || periodPreset === 'quarter'}
+              aria-label={t('reports.nextPeriod')}
             >
               <span className="material-symbols-rounded">chevron_right</span>
             </button>
@@ -342,7 +365,7 @@ export function ReportsScreen({
           ) : !report ? (
             <p style={{ textAlign: 'center', color: 'var(--app-muted)' }}>{t('reports.noData')}</p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
               {/* 1. Hero Grid: Income, Expense, Net, Savings Rate */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div className="surface-card" style={{ padding: 16, borderRadius: 16 }}>
@@ -492,6 +515,8 @@ export function ReportsScreen({
                   })}
                 </div>
               </div>
+
+              <ReportsExtras report={report} from={from} to={to} currency={currency} selectedCategoryId={selectedCatFilter} />
 
               {/* 4. Top 10 Expenses */}
               {report.topExpenses.length > 0 && (
@@ -672,10 +697,29 @@ export function ReportsScreen({
                 </label>
 
                 {/* Parsed Preview */}
+                {importMapping && rawImportRows.length > 0 && (
+                  <div className="surface-card csv-mapping">
+                    <strong>{t('reports.matchColumns')}</strong>
+                    <p className="settings-line-sub">{t('reports.matchColumnsHint')}</p>
+                    {CSV_FIELDS.map((field) => (
+                      <div className="settings-line" key={field}>
+                        <span className="settings-line-title">{t(`reports.csvField_${field}`)}</span>
+                        <select aria-label={t(`reports.csvField_${field}`)} value={importMapping[field]} onChange={(e) => changeMapping(field, e.target.value)}>
+                          <option value="">{t('reports.csvNotInFile')}</option>
+                          {Object.keys(rawImportRows[0]).map((header) => (
+                            <option key={header} value={header}>
+                              {header}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {parsedImportRows.length > 0 && (
                   <div className="surface-card" style={{ padding: 14, borderRadius: 14 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                      <strong>{t('reports.parsedPreview')} ({parsedImportRows.length} rows)</strong>
+                      <strong>{t('reports.parsedPreviewCount', { count: parsedImportRows.length })}</strong>
                     </div>
 
                     <div style={{ maxHeight: 200, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>

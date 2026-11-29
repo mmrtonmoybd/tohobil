@@ -133,13 +133,55 @@ class Profile extends ApiController
             ->setBody(file_get_contents($path));
     }
 
+    /**
+     * Two steps: { new_phone, password } sends a code to the new number,
+     * then { new_phone, code } moves the account to it.
+     */
     public function phoneChange()
     {
-        if (!\App\Services\SmsOtp::enabled()) {
+        $otp = new \App\Services\SmsOtp(db_connect());
+        if ($otp->gateway() === null) {
             return $this->fail('SMS_NOT_CONFIGURED', 'Text-message codes are turned off', 503);
         }
 
-        return $this->fail('SMS_NOT_CONFIGURED', 'Text-message codes are turned off', 503);
+        $data = $this->input();
+        $user = $this->user();
+        $newPhone = Identity::phone((string)($data['new_phone'] ?? ''));
+        if (!$newPhone || $newPhone === $user['phone']) {
+            return $this->fail('VALIDATION_ERROR', 'Enter a different, valid phone number');
+        }
+        $db = db_connect();
+        if ($db->table('users')->where('phone', $newPhone)->countAllResults() > 0) {
+            return $this->fail('PHONE_IN_USE', 'Phone number is already registered', 409);
+        }
+        if ($this->identity()->blocked('phone', $newPhone)) {
+            return $this->fail('ACCESS_BLOCKED', 'This phone number cannot be used', 403);
+        }
+
+        $code = (string)($data['code'] ?? '');
+        if ($code === '') {
+            if (!password_verify((string)($data['password'] ?? ''), $user['password_hash'])) {
+                return $this->fail('INVALID_CREDENTIALS', 'Password incorrect', 401);
+            }
+            if (service('throttler')->check('phone_change_' . $user['id'], 3, 600) === false) {
+                return $this->fail('RATE_LIMITED', 'Too many codes requested. Try again later.', 429);
+            }
+            $otp->send($newPhone, 'phone_change', (int)$user['id']);
+            return $this->response->setJSON(['ok' => true, 'code_sent' => true, 'expires_in' => 600]);
+        }
+
+        if (!$otp->verify($newPhone, 'phone_change', $code)) {
+            return $this->fail('INVALID_CODE', 'The code is wrong or has expired', 422);
+        }
+        $db->table('users')->where('id', $user['id'])->update([
+            'phone'             => $newPhone,
+            'phone_verified_at' => date('Y-m-d H:i:s'),
+            'updated_at'        => date('Y-m-d H:i:s'),
+        ]);
+        $this->identity()->audit((int)$user['id'], 'phone_changed', $this->request->getIPAddress(), $user['phone'] . ' -> ' . $newPhone);
+        $fresh = $db->table('users')->where('id', $user['id'])->get()->getRowArray();
+
+        return $this->response->setJSON(['ok' => true, 'user' => Identity::publicUser($fresh)]);
     }
 
     public function sessions()

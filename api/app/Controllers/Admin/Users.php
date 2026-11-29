@@ -67,12 +67,19 @@ class Users extends AdminApiController
             $query->where("EXISTS (SELECT 1 FROM devices d WHERE d.user_id = users.id AND d.push_token IS NOT NULL AND d.push_token <> '')", null, false);
         }
 
+        $columns = 'id, name, phone, email, occupation, city, country, language, status, status_reason, status_until, platform, app_version, last_seen_at, last_ip, created_at';
+        [$sort, $dir] = $this->sortFrom(['id', 'name', 'phone', 'country', 'language', 'status', 'platform', 'app_version', 'last_seen_at', 'created_at'], 'id');
+        if ($this->wantsCsv()) {
+            $rows = (clone $query)->select($columns)->orderBy($sort, $dir)->limit(50000)->get()->getResultArray();
+            return $this->csv('users', $rows, array_map('trim', explode(',', $columns)));
+        }
+
         $page = max(1, (int)$this->request->getGet('page'));
         $perPage = min(100, max(10, (int)$this->request->getGet('per_page') ?: 20));
 
         $total = (clone $query)->countAllResults();
-        $users = $query->select('id, name, phone, email, occupation, city, country, language, status, status_reason, status_until, platform, app_version, last_seen_at, last_ip, created_at')
-            ->orderBy('id', 'DESC')
+        $users = $query->select($columns)
+            ->orderBy($sort, $dir)
             ->limit($perPage, ($page - 1) * $perPage)
             ->get()
             ->getResultArray();

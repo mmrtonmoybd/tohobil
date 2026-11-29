@@ -8,7 +8,7 @@ class Devices extends AdminApiController
     {
         $db = db_connect();
         $query = $db->table('devices d')
-            ->select('d.*, u.name as user_name, u.phone as user_phone')
+            ->select("d.id, d.user_id, d.device_uid, d.platform, d.manufacturer, d.model, d.os_version, d.app_version, d.language, d.status, d.status_reason, d.first_seen_at, d.last_seen_at, d.last_ip, (d.push_token IS NOT NULL AND d.push_token <> '') AS has_push, u.name as user_name, u.phone as user_phone", false)
             ->join('users u', 'u.id = d.user_id', 'left');
 
         $search = trim((string)$this->request->getGet('search'));
@@ -27,11 +27,17 @@ class Devices extends AdminApiController
             $query->where('d.status', $status);
         }
 
+        [$sort, $dir] = $this->sortFrom(['d.id', 'd.model', 'd.platform', 'd.os_version', 'd.app_version', 'd.status', 'd.last_seen_at', 'u.name'], 'd.last_seen_at');
+        if ($this->wantsCsv()) {
+            $rows = (clone $query)->orderBy($sort, $dir)->limit(50000)->get()->getResultArray();
+            return $this->csv('devices', $rows, ['id', 'user_id', 'user_name', 'user_phone', 'platform', 'manufacturer', 'model', 'os_version', 'app_version', 'language', 'status', 'status_reason', 'has_push', 'first_seen_at', 'last_seen_at', 'last_ip']);
+        }
+
         $page = max(1, (int)$this->request->getGet('page'));
         $perPage = min(100, max(10, (int)$this->request->getGet('per_page') ?: 20));
 
         $total = (clone $query)->countAllResults();
-        $devices = $query->orderBy('d.last_seen_at', 'DESC')
+        $devices = $query->orderBy($sort, $dir)
             ->limit($perPage, ($page - 1) * $perPage)
             ->get()
             ->getResultArray();

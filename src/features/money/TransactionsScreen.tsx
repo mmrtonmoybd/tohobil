@@ -2,7 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { addMinor, formatMinor } from '../../lib/money';
-import { listTransactions } from '../../db/repository';
+import { listTransactions, setTransactionsCategory } from '../../db/repository';
+import { exportTransactionsToCsv } from '../../lib/exportImport';
+import { saveFile } from '../../lib/saveFile';
+import { monthRange } from '../../lib/displayPrefs';
+import { SwipeRow } from './SwipeRow';
 import { useMoney } from './store';
 import type { TransactionRow } from '../../db/types';
 import { activityCashDelta, isDebtActivity } from '../../lib/activity';
@@ -26,6 +30,8 @@ export function TransactionsScreen({
     accounts = useMoney((s) => s.accounts),
     categories = useMoney((s) => s.categories),
     tags = useMoney((s) => s.tags),
+    people = useMoney((s) => s.people),
+    refreshMoney = useMoney((s) => s.refresh),
     deleteTransaction = useMoney((s) => s.deleteTransaction),
     restoreTransaction = useMoney((s) => s.restoreTransaction);
   const [search, setSearch] = useState(''),
@@ -34,6 +40,11 @@ export function TransactionsScreen({
     [category, setCategory] = useState(''),
     [tag, setTag] = useState(''),
     [hasAttachment, setHasAttachment] = useState(false),
+    [person, setPerson] = useState(''),
+    [range, setRange] = useState<'all' | 'this' | 'last' | '30' | 'custom'>('all'),
+    [customFrom, setCustomFrom] = useState(''),
+    [customTo, setCustomTo] = useState(''),
+    [selected, setSelected] = useState<Set<string>>(() => new Set()),
     [viewMode, setViewMode] = useState<'list' | 'calendar'>('list'),
     [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [page, setPage] = useState<TransactionRow[]>([]);
@@ -41,6 +52,21 @@ export function TransactionsScreen({
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const currency = books.find((x) => x.id === bookId)?.currency ?? 'BDT';
+  const dates = useMemo(() => {
+    const now = new Date();
+    if (range === 'this') return monthRange(now);
+    if (range === 'last') {
+      const current = monthRange(now);
+      return monthRange(new Date(current.from - 86_400_000));
+    }
+    if (range === '30') return { from: now.getTime() - 30 * 86_400_000, to: undefined };
+    if (range === 'custom')
+      return {
+        from: customFrom ? new Date(`${customFrom}T00:00:00`).getTime() : undefined,
+        to: customTo ? new Date(`${customTo}T00:00:00`).getTime() + 86_400_000 : undefined,
+      };
+    return { from: undefined, to: undefined };
+  }, [range, customFrom, customTo]);
   useEffect(() => {
     if (!bookId) return;
     let active = true;
@@ -51,6 +77,9 @@ export function TransactionsScreen({
       categoryId: category || undefined,
       tagId: tag || undefined,
       hasAttachment: hasAttachment || undefined,
+      personId: person || undefined,
+      from: dates.from,
+      to: dates.to,
       search,
       limit: 51,
     })
@@ -66,7 +95,7 @@ export function TransactionsScreen({
     return () => {
       active = false;
     };
-  }, [bookId, type, account, category, tag, hasAttachment, search, transactionsVersion]);
+  }, [bookId, type, account, category, tag, hasAttachment, person, dates, search, transactionsVersion]);
   const loadMore = async () => {
     if (!bookId || loading || !hasMore) return;
     setLoading(true);
@@ -78,6 +107,9 @@ export function TransactionsScreen({
         categoryId: category || undefined,
         tagId: tag || undefined,
         hasAttachment: hasAttachment || undefined,
+        personId: person || undefined,
+        from: dates.from,
+        to: dates.to,
         search,
         limit: 51,
         offset: page.length,
@@ -117,6 +149,39 @@ export function TransactionsScreen({
     void deleteTransaction(id).then(() =>
       onToast(t('money.transactionDeleted'), () => void restoreTransaction(id)),
     );
+  };
+  const toggleSelected = (id: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const selecting = selected.size > 0;
+  const selectedRows = page.filter((tx) => selected.has(tx.id));
+  const bulkDelete = async () => {
+    const ids = selectedRows.filter((tx) => !isDebtActivity(tx)).map((tx) => tx.id);
+    for (const id of ids) await deleteTransaction(id);
+    setSelected(new Set());
+    onToast(t('transactions.bulkDeleted', { count: ids.length }), () => {
+      void (async () => {
+        for (const id of ids) await restoreTransaction(id);
+      })();
+    });
+  };
+  const bulkCategory = async (categoryId: string) => {
+    if (!categoryId) return;
+    const changed = await setTransactionsCategory(
+      selectedRows.filter((tx) => !isDebtActivity(tx)).map((tx) => tx.id),
+      categoryId,
+    );
+    await refreshMoney();
+    setSelected(new Set());
+    onToast(t('transactions.bulkRecategorized', { count: changed }));
+  };
+  const bulkExport = async () => {
+    const csv = exportTransactionsToCsv(selectedRows, currency, i18n.language);
+    await saveFile(`tohobil-selected-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
   };
   return (
     <div className="page-pad">
@@ -215,6 +280,29 @@ export function TransactionsScreen({
             </option>
           ))}
         </select>
+        <select
+          aria-label={t('transactions.filterPerson')}
+          value={person}
+          onChange={(e) => setPerson(e.target.value)}
+        >
+          <option value="">{t('transactions.allPeople')}</option>
+          {people.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={t('transactions.filterDate')}
+          value={range}
+          onChange={(e) => setRange(e.target.value as typeof range)}
+        >
+          <option value="all">{t('transactions.rangeAll')}</option>
+          <option value="this">{t('transactions.rangeThisMonth')}</option>
+          <option value="last">{t('transactions.rangeLastMonth')}</option>
+          <option value="30">{t('transactions.range30')}</option>
+          <option value="custom">{t('transactions.rangeCustom')}</option>
+        </select>
         <button
           type="button"
           className={`choice ${hasAttachment ? 'selected' : ''}`}
@@ -228,6 +316,40 @@ export function TransactionsScreen({
           {t('vault.hasProof')}
         </button>
       </div>
+      {range === 'custom' && (
+        <div className="date-range">
+          <label>
+            {t('transactions.from')}
+            <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
+          </label>
+          <label>
+            {t('transactions.to')}
+            <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
+          </label>
+        </div>
+      )}
+      {selecting && (
+        <div className="bulk-bar" role="toolbar" aria-label={t('transactions.selected', { count: selected.size })}>
+          <button type="button" className="icon-button" aria-label={t('common.cancel')} onClick={() => setSelected(new Set())}>
+            <span className="material-symbols-rounded">close</span>
+          </button>
+          <strong>{t('transactions.selected', { count: selected.size })}</strong>
+          <select aria-label={t('transactions.changeCategory')} value="" onChange={(e) => void bulkCategory(e.target.value)}>
+            <option value="">{t('transactions.changeCategory')}</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name ?? t(`categories.${c.i18n_key}`)}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="icon-button" aria-label={t('transactions.exportSelected')} onClick={() => void bulkExport()}>
+            <span className="material-symbols-rounded">ios_share</span>
+          </button>
+          <button type="button" className="icon-button" aria-label={t('common.delete')} onClick={() => void bulkDelete()}>
+            <span className="material-symbols-rounded">delete</span>
+          </button>
+        </div>
+      )}
       {groups.length ? (
         <div className="transaction-scroll" ref={scrollRef}>
           <div
@@ -257,11 +379,24 @@ export function TransactionsScreen({
                   </div>
                   <div className="surface-card transaction-list">
                     {group.items.map((tx) => (
-                      <div className="transaction-row" key={tx.id}>
+                      <SwipeRow
+                        key={tx.id}
+                        selecting={selecting}
+                        selected={selected.has(tx.id)}
+                        onToggleSelect={() => toggleSelected(tx.id)}
+                        actions={
+                          isDebtActivity(tx)
+                            ? []
+                            : [
+                                { icon: 'edit', label: t('common.edit'), tone: 'neutral', onPress: () => onEdit(tx.id) },
+                                { icon: 'delete', label: t('money.deleteTransaction'), tone: 'danger', onPress: () => remove(tx.id) },
+                              ]
+                        }
+                      >
                         <button
                           className="transaction-main"
                           onClick={() =>
-                            tx.debt_id ? onDebt(tx.debt_id) : onEdit(tx.id)
+                            selecting ? toggleSelected(tx.id) : tx.debt_id ? onDebt(tx.debt_id) : onEdit(tx.id)
                           }
                         >
                           <span
@@ -331,18 +466,7 @@ export function TransactionsScreen({
                             {formatMinor(tx.amount, currency, i18n.language)}
                           </b>
                         </button>
-                        {!isDebtActivity(tx) && (
-                          <button
-                            className="icon-button delete-small"
-                            aria-label={t('money.deleteTransaction')}
-                            onClick={() => remove(tx.id)}
-                          >
-                            <span className="material-symbols-rounded">
-                              delete
-                            </span>
-                          </button>
-                        )}
-                      </div>
+                      </SwipeRow>
                     ))}
                   </div>
                 </section>
@@ -357,7 +481,7 @@ export function TransactionsScreen({
           </div>
           <h2>
             {t(
-              search || type || account || category || tag
+              search || type || account || category || tag || person || range !== 'all' || hasAttachment
                 ? 'money.noResults'
                 : 'transactions.emptyTitle',
             )}

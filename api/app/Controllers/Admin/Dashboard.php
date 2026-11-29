@@ -114,6 +114,7 @@ class Dashboard extends AdminApiController
                 'signups_14d' => $signupChart,
             ],
             'recent_users' => $recentUsers,
+            'retention'    => (new \App\Services\StatsService($db))->retentionCohorts(8),
             'alerts'       => $alerts,
         ]);
     }

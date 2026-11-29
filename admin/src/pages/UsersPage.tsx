@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
+import { ServerTable, type ServerColumn } from '../components/ServerTable';
 import { adminFetch } from '../lib/api';
 import { t } from '../lib/copy';
 import { Search, ShieldAlert, UserX, UserCheck, RefreshCw, Smartphone } from 'lucide-react';
@@ -9,6 +10,9 @@ interface UserItem {
   phone: string;
   email: string | null;
   platform: string;
+  app_version?: string | null;
+  language?: string | null;
+  country?: string | null;
   status: 'active' | 'disabled' | 'blocked';
   created_at: string;
   last_seen_at: string | null;
@@ -27,41 +31,59 @@ interface UserDetail {
 }
 
 export function UsersPage() {
-  const [users, setUsers] = useState<UserItem[]>([]);
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [status, setStatus] = useState('');
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [platform, setPlatform] = useState('');
+  const [language, setLanguage] = useState('');
+  const [hasPush, setHasPush] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [activeUser, setActiveUser] = useState<UserDetail | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const loadUsers = () => setReloadKey((k) => k + 1);
+  const params = useMemo(
+    () => ({ search: appliedSearch, status, platform, language, ...(hasPush ? { has_push: '1' } : {}) }),
+    [appliedSearch, status, platform, language, hasPush],
+  );
+  const columns = useMemo<ServerColumn<UserItem>[]>(
+    () => [
+      { id: 'id', header: 'ID', sortKey: 'id', cell: (u) => `#${u.id}` },
+      { id: 'name', header: 'Name', sortKey: 'name', cell: (u) => <strong>{u.name}</strong> },
+      { id: 'phone', header: 'Phone', sortKey: 'phone', cell: (u) => u.phone },
+      { id: 'email', header: 'Email', cell: (u) => u.email ?? '—', hiddenByDefault: true },
+      { id: 'platform', header: 'Platform', sortKey: 'platform', cell: (u) => u.platform || '—' },
+      { id: 'app_version', header: 'App version', sortKey: 'app_version', cell: (u) => u.app_version || '—', hiddenByDefault: true },
+      { id: 'language', header: 'Language', sortKey: 'language', cell: (u) => u.language || '—', hiddenByDefault: true },
+      { id: 'country', header: 'Country', sortKey: 'country', cell: (u) => u.country || '—', hiddenByDefault: true },
+      {
+        id: 'status',
+        header: 'Status',
+        sortKey: 'status',
+        cell: (u) => (
+          <span className={`badge ${u.status === 'active' ? 'badge-success' : u.status === 'disabled' ? 'badge-warning' : 'badge-danger'}`}>{u.status}</span>
+        ),
+      },
+      { id: 'last_seen_at', header: 'Last active', sortKey: 'last_seen_at', cell: (u) => (u.last_seen_at ? new Date(u.last_seen_at.replace(' ', 'T')).toLocaleDateString() : 'Never') },
+      { id: 'created_at', header: 'Joined', sortKey: 'created_at', cell: (u) => new Date(u.created_at.replace(' ', 'T')).toLocaleDateString() },
+      {
+        id: 'actions',
+        header: 'Actions',
+        align: 'right',
+        cell: (u) => (
+          <button className="btn-secondary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => void viewDetail(u.id)}>
+            Inspect
+          </button>
+        ),
+      },
+    ],
+    // viewDetail only reads state setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
-  async function loadUsers() {
-    setLoading(true);
-    try {
-      const q = new URLSearchParams({
-        page: String(page),
-        search,
-        status,
-      }).toString();
-      const res = await adminFetch<{ data: UserItem[]; pagination: { total: number } }>(`users?${q}`);
-      setUsers(res.data);
-      setTotal(res.pagination.total);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    loadUsers();
-  }, [page, status]);
-
-  async function handleSearch(e: React.FormEvent) {
+  function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    setPage(1);
-    loadUsers();
+    setAppliedSearch(search.trim());
   }
 
   async function viewDetail(id: number) {
@@ -178,16 +200,27 @@ export function UsersPage() {
             className="input-field"
             style={{ width: 160 }}
             value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => setStatus(e.target.value)}
           >
             <option value="">All Statuses</option>
             <option value="active">Active</option>
             <option value="disabled">Disabled</option>
             <option value="blocked">Blocked</option>
           </select>
+          <select className="input-field" style={{ width: 140 }} value={platform} onChange={(e) => setPlatform(e.target.value)}>
+            <option value="">All platforms</option>
+            <option value="android">Android</option>
+            <option value="ios">iOS</option>
+          </select>
+          <select className="input-field" style={{ width: 140 }} value={language} onChange={(e) => setLanguage(e.target.value)}>
+            <option value="">All languages</option>
+            <option value="bn">Bangla</option>
+            <option value="en">English</option>
+          </select>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+            <input type="checkbox" checked={hasPush} onChange={(e) => setHasPush(e.target.checked)} />
+            Has push
+          </label>
 
           <button type="submit" className="btn-primary">
             Filter
@@ -197,73 +230,7 @@ export function UsersPage() {
 
       {/* Table */}
       <div className="surface-card">
-        <div className="table-container">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Phone</th>
-                <th>Platform</th>
-                <th>Status</th>
-                <th>Last Active</th>
-                <th>Joined</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: 32, color: 'var(--admin-muted)' }}>
-                    Loading users...
-                  </td>
-                </tr>
-              ) : users.length === 0 ? (
-                <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: 32, color: 'var(--admin-muted)' }}>
-                    No users match your search.
-                  </td>
-                </tr>
-              ) : (
-                users.map((u) => (
-                  <tr key={u.id}>
-                    <td>#{u.id}</td>
-                    <td style={{ fontWeight: 600 }}>{u.name}</td>
-                    <td>{u.phone}</td>
-                    <td>{u.platform || 'Android'}</td>
-                    <td>
-                      <span className={`badge ${u.status === 'active' ? 'badge-success' : u.status === 'disabled' ? 'badge-warning' : 'badge-danger'}`}>
-                        {u.status}
-                      </span>
-                    </td>
-                    <td>{u.last_seen_at ? new Date(u.last_seen_at).toLocaleDateString() : 'Never'}</td>
-                    <td>{new Date(u.created_at).toLocaleDateString()}</td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button className="btn-secondary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => viewDetail(u.id)}>
-                        Inspect
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderTop: '1px solid var(--admin-border)' }}>
-          <span style={{ fontSize: 13, color: 'var(--admin-muted)' }}>
-            Showing {users.length} of {total} users
-          </span>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)} style={{ padding: '4px 12px', fontSize: 12 }}>
-              Previous
-            </button>
-            <button className="btn-secondary" disabled={users.length < 20} onClick={() => setPage(page + 1)} style={{ padding: '4px 12px', fontSize: 12 }}>
-              Next
-            </button>
-          </div>
-        </div>
+        <ServerTable endpoint="users" params={params} columns={columns} storageKey="users" exportName="users" reloadKey={reloadKey} emptyText="No users match your search." />
       </div>
 
       {/* User Detail Modal */}

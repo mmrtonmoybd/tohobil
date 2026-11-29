@@ -123,4 +123,54 @@ class StatsService
             ->get()
             ->getResultArray();
     }
+
+    /**
+     * Weekly sign-up cohorts: for each of the last `$weeks` weeks, the share of
+     * that week's new users who used the app in week 0, 1, 2 ... after joining.
+     */
+    public function retentionCohorts(int $weeks = 8): array
+    {
+        if (!$this->db->tableExists('user_activity_days')) {
+            return [];
+        }
+        $start = strtotime('monday this week') - ($weeks - 1) * 7 * 86400;
+        $rows = $this->db->query(
+            "SELECT FLOOR(DATEDIFF(DATE(u.created_at), ?) / 7) AS cohort,
+                    FLOOR(DATEDIFF(a.day, DATE(u.created_at)) / 7) AS week_after,
+                    COUNT(DISTINCT a.user_id) AS active
+             FROM users u JOIN user_activity_days a ON a.user_id = u.id
+             WHERE u.created_at >= ? AND a.day >= DATE(u.created_at)
+             GROUP BY cohort, week_after",
+            [date('Y-m-d', $start), date('Y-m-d H:i:s', $start)]
+        )->getResultArray();
+        $sizes = $this->db->query(
+            "SELECT FLOOR(DATEDIFF(DATE(created_at), ?) / 7) AS cohort, COUNT(*) AS size
+             FROM users WHERE created_at >= ? GROUP BY cohort",
+            [date('Y-m-d', $start), date('Y-m-d H:i:s', $start)]
+        )->getResultArray();
+
+        $result = [];
+        for ($c = 0; $c < $weeks; $c++) {
+            $size = 0;
+            foreach ($sizes as $row) {
+                if ((int)$row['cohort'] === $c) {
+                    $size = (int)$row['size'];
+                }
+            }
+            $weeksAvailable = $weeks - $c;
+            $retention = [];
+            for ($w = 0; $w < $weeksAvailable; $w++) {
+                $active = 0;
+                foreach ($rows as $row) {
+                    if ((int)$row['cohort'] === $c && (int)$row['week_after'] === $w) {
+                        $active = (int)$row['active'];
+                    }
+                }
+                $retention[] = $size > 0 ? round($active * 100 / $size) : null;
+            }
+            $result[] = ['week_start' => date('Y-m-d', $start + $c * 7 * 86400), 'size' => $size, 'retention' => $retention];
+        }
+
+        return $result;
+    }
 }

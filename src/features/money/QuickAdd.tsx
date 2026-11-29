@@ -13,6 +13,7 @@ import { useMoney } from './store';
 import type { RecurringFrequency, RecurringMode, Transaction } from '../../db/types';
 import { AttachmentPicker } from '../../components/AttachmentPicker';
 import { uuidv7 } from '../../lib/ids';
+import { getDefaultAccountId } from '../../lib/displayPrefs';
 import { parseFinancialSms } from '../../lib/smsParser';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { Capacitor } from '@capacitor/core';
@@ -153,10 +154,12 @@ export function QuickAdd({
   }, [isCrossCurrency, sourceAcc, targetAcc, exchangeRates]);
   useEffect(() => {
     if (!open) return;
-    const available = useMoney
-      .getState()
-      .accounts.filter((a) => !a.is_archived);
-    const first = available[0]?.id ?? '';
+    const state = useMoney.getState();
+    const available = state.accounts.filter((a) => !a.is_archived);
+    const isAvailable = (id: string | null | undefined) => !!id && available.some((a) => a.id === id);
+    const preferred = getDefaultAccountId();
+    const lastUsed = state.transactions.find((tx) => isAvailable(tx.account_id))?.account_id;
+    const first = isAvailable(preferred) ? preferred! : lastUsed ?? available[0]?.id ?? '';
     // Reset the editor only when it opens or changes target transaction.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAccountId(first);
@@ -256,6 +259,19 @@ export function QuickAdd({
     setAccountId(favorite.account_id);
     setCategoryId(favorite.category_id ?? '');
   };
+  const recentTransactions = useMoney((st) => st.transactions);
+  const noteSuggestions = useMemo(() => {
+    const typed = note.trim().toLowerCase();
+    const scored = new Map<string, number>();
+    recentTransactions.forEach((tx, index) => {
+      const text = tx.note?.trim();
+      if (!text || text.toLowerCase() === typed || scored.has(text)) return;
+      if (typed && !text.toLowerCase().includes(typed)) return;
+      // Same category first, then most recent.
+      scored.set(text, (tx.category_id && tx.category_id === categoryId ? 0 : 1000) + index);
+    });
+    return [...scored.entries()].sort((a, b) => a[1] - b[1]).slice(0, 6).map(([text]) => text);
+  }, [recentTransactions, note, categoryId]);
   const save = async (addAnother: boolean) => {
     if (saving) return;
     try {
@@ -947,6 +963,15 @@ export function QuickAdd({
                 placeholder={t('money.note')}
               />
             </label>
+            {noteSuggestions.length > 0 && (
+              <div className="favorite-strip note-suggestions" aria-label={t('money.noteSuggestions')}>
+                {noteSuggestions.map((text) => (
+                  <button key={text} type="button" onClick={() => setNote(text)}>
+                    {text}
+                  </button>
+                ))}
+              </div>
+            )}
             {bookId && (
               <div style={{ margin: '4px 0 8px' }}>
                 <AttachmentPicker

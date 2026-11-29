@@ -1,10 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { AccountStatement } from './AccountStatement';
 import { useTranslation } from 'react-i18next';
 import { formatMinor, minorToInput, parseMinor } from '../../lib/money';
 import { useMoney } from './store';
 import { useFeatureFlag } from '../../lib/featureFlags';
 import { SharedBooksModal } from './SharedBooksModal';
 import { api } from '../../app/identity';
+import { syncEngine } from '../../sync/engine';
 import type { Account, Category, Book } from '../../db/types';
 
 interface BookInvitation {
@@ -63,6 +65,19 @@ export function ManageScreen({
 
   const sharedBooksEnabled = useFeatureFlag('sharedBooks');
   const [selectedSharedBook, setSelectedSharedBook] = useState<Book | null>(null);
+  const [statementFor, setStatementFor] = useState<Account | null>(null);
+  const accountGroups = useMemo(() => {
+    const order: Account['type'][] = ['cash', 'mobile_wallet', 'bank', 'card', 'other'];
+    const groups = new Map<string, { key: string; type: Account['type']; currency: string; accounts: Account[]; total: number }>();
+    for (const account of [...accounts].sort((a, b) => Number(a.is_archived) - Number(b.is_archived))) {
+      const key = `${account.type}:${account.currency}`;
+      const group = groups.get(key) ?? { key, type: account.type, currency: account.currency, accounts: [], total: 0 };
+      group.accounts.push(account);
+      if (!account.is_archived) group.total += balances.find((x) => x.account_id === account.id)?.balance ?? 0;
+      groups.set(key, group);
+    }
+    return [...groups.values()].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || a.currency.localeCompare(b.currency));
+  }, [accounts, balances]);
   const [invitations, setInvitations] = useState<BookInvitation[]>([]);
 
   const fetchInvitations = useCallback(async () => {
@@ -85,6 +100,9 @@ export function ManageScreen({
   const handleAcceptInvite = async (inv: BookInvitation) => {
     try {
       await api(`books/invitations/${inv.id}/accept`, { method: 'POST' });
+      // The book's older rows sit below our pull cursor, so pull from the start once.
+      await syncEngine.setCursor(0);
+      void syncEngine.sync();
       onToast(t('sharedBooks.inviteAccepted'));
       void fetchInvitations();
     } catch (e: unknown) {
@@ -324,55 +342,54 @@ export function ManageScreen({
       )}
       {kind === 'accounts' && (
         <div className="manage-list">
-          {accounts.map((account) => (
-            <div className="surface-card manage-row" key={account.id}>
-              <span
-                className="tile-icon"
-                style={{
-                  color: account.color,
-                  background: `${account.color}20`,
-                }}
-              >
-                <span className="material-symbols-rounded">{account.icon}</span>
-              </span>
-              <div>
-                <strong>
-                  {account.name === 'cash'
-                    ? t('money.cashInHand')
-                    : account.name}
-                </strong>
-                <small>
-                  {formatMinor(
-                    balances.find((x) => x.account_id === account.id)
-                      ?.balance ?? 0,
-                    account.currency,
-                    i18n.language,
-                  )}
-                </small>
+          {accountGroups.map((group) => (
+            <section className="manage-section" key={group.key}>
+              <div className="account-group-head">
+                <h2 className="section-title">{t(`accounts.type_${group.type}`)} · {group.currency}</h2>
+                <span>{formatMinor(group.total, group.currency, i18n.language)}</span>
               </div>
-              <button
-                className="icon-button"
-                onClick={() => open('account', account)}
-                aria-label={t('money.edit')}
-              >
-                <span className="material-symbols-rounded">edit</span>
-              </button>
-              <button
-                className="icon-button"
-                onClick={() =>
-                  void archiveAccount(account.id, !account.is_archived)
-                }
-                aria-label={t(
-                  account.is_archived ? 'money.unarchive' : 'money.archive',
-                )}
-              >
-                <span className="material-symbols-rounded">
-                  {account.is_archived ? 'unarchive' : 'archive'}
-                </span>
-              </button>
-            </div>
+              {group.accounts.map((account) => {
+                const balance = balances.find((x) => x.account_id === account.id)?.balance ?? 0;
+                return (
+                  <div className={`surface-card manage-row ${account.is_archived ? 'is-archived' : ''}`} key={account.id}>
+                    <button type="button" className="manage-row-main" onClick={() => setStatementFor(account)}>
+                      <span className="tile-icon" style={{ color: account.color, background: `${account.color}20` }}>
+                        <span className="material-symbols-rounded">{account.icon}</span>
+                      </span>
+                      <span>
+                        <strong>{account.name === 'cash' ? t('money.cashInHand') : account.name}</strong>
+                        <small>
+                          {formatMinor(balance, account.currency, i18n.language)}
+                          {account.type === 'card' && account.credit_limit
+                            ? ` · ${t('accounts.available', { amount: formatMinor(Math.max(0, account.credit_limit + Math.min(0, balance)), account.currency, i18n.language) })}`
+                            : ''}
+                        </small>
+                      </span>
+                    </button>
+                    <button className="icon-button" onClick={() => open('account', account)} aria-label={t('money.edit')}>
+                      <span className="material-symbols-rounded">edit</span>
+                    </button>
+                    <button
+                      className="icon-button"
+                      onClick={() => void archiveAccount(account.id, !account.is_archived)}
+                      aria-label={t(account.is_archived ? 'money.unarchive' : 'money.archive')}
+                    >
+                      <span className="material-symbols-rounded">{account.is_archived ? 'unarchive' : 'archive'}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </section>
           ))}
         </div>
+      )}
+      {statementFor && (
+        <AccountStatement
+          account={statementFor}
+          balance={balances.find((x) => x.account_id === statementFor.id)?.balance ?? 0}
+          onClose={() => setStatementFor(null)}
+          onToast={onToast}
+        />
       )}
       {kind === 'categories' && (
         <>

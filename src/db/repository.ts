@@ -1,4 +1,7 @@
 import type { SQLiteDBConnection } from '@capacitor-community/sqlite';
+/** System category for reconcile differences; never counted as income or spending. */
+export const ADJUSTMENT_KEY = 'balance_adjustment';
+const NOT_ADJUSTMENT = `(category_id IS NULL OR category_id NOT IN (SELECT id FROM categories WHERE i18n_key='${ADJUSTMENT_KEY}'))`;
 async function run(
   db: SQLiteDBConnection,
   sql: string,
@@ -7,6 +10,7 @@ async function run(
   await db.run(sql, params, false);
 }
 import { getDatabase, persistWeb, transaction } from './connection';
+import { getMonthStartDay } from '../lib/displayPrefs';
 import { deviceCurrency, seedBook } from './seed';
 import { uuidv7 } from '../lib/ids';
 import { destinationMinor } from '../lib/currency';
@@ -29,7 +33,9 @@ import type {
   Budget,
   BudgetStatus,
   BudgetSummary,
+  BookTotal,
   CalendarDayData,
+  CategoryTrend,
   Category,
   CsvImportRow,
   Debt,
@@ -356,7 +362,7 @@ export async function listCategories(
 ): Promise<Category[]> {
   return rows<Category>(
     await getDatabase(),
-    `SELECT * FROM categories WHERE user_id=? AND book_id=? AND deleted_at IS NULL ${kind ? 'AND kind=?' : ''} ORDER BY sort_order,created_at`,
+    `SELECT * FROM categories WHERE user_id=? AND book_id=? AND deleted_at IS NULL AND COALESCE(i18n_key,'')!='${ADJUSTMENT_KEY}' ${kind ? 'AND kind=?' : ''} ORDER BY sort_order,created_at`,
     kind ? [currentUserId, bookId, kind] : [currentUserId, bookId],
   );
 }
@@ -712,6 +718,31 @@ export async function deleteTransaction(id: string): Promise<void> {
   });
   syncEngine.notifyWrite();
 }
+/**
+ * Moves plain income/expense records to another category. Split records and
+ * records of the other kind are left alone; returns how many changed.
+ */
+export async function setTransactionsCategory(ids: string[], categoryId: string): Promise<number> {
+  if (!ids.length) return 0;
+  const changed = await transaction(async (db) => {
+    const category = (
+      await rows<Category>(db, 'SELECT * FROM categories WHERE id=? AND deleted_at IS NULL', [categoryId])
+    )[0];
+    if (!category) throw new Error('INVALID_CATEGORY');
+    const marks = ids.map(() => '?').join(',');
+    const now = Date.now();
+    const result = await db.run(
+      `UPDATE transactions SET category_id=?,updated_at=?,sync_state='pending'
+       WHERE id IN (${marks}) AND user_id=? AND book_id=? AND type=? AND parent_id IS NULL AND deleted_at IS NULL
+       AND NOT EXISTS(SELECT 1 FROM transactions s WHERE s.parent_id=transactions.id AND s.deleted_at IS NULL)`,
+      [categoryId, now, ...ids, currentUserId, category.book_id, category.kind],
+      false,
+    );
+    return result.changes?.changes ?? 0;
+  });
+  syncEngine.notifyWrite();
+  return changed;
+}
 export async function restoreTransaction(id: string): Promise<void> {
   await transaction(async (db) => {
     const parent = (
@@ -742,6 +773,7 @@ export type TransactionFilters = {
   limit?: number;
   offset?: number;
   hasAttachment?: boolean;
+  personId?: string;
 };
 export async function listTransactions(
   filter: TransactionFilters,
@@ -772,6 +804,10 @@ export async function listTransactions(
     sql +=
       ' AND (t.category_id=? OR EXISTS(SELECT 1 FROM transactions s WHERE s.parent_id=t.id AND s.category_id=? AND s.deleted_at IS NULL))';
     params.push(filter.categoryId, filter.categoryId);
+  }
+  if (filter.personId) {
+    sql += ' AND d.person_id=?';
+    params.push(filter.personId);
   }
   if (filter.tagId) {
     sql +=
@@ -856,6 +892,46 @@ export async function getBalances(bookId: string): Promise<Balance[]> {
     balance: addMinor(a.opening_balance, map.get(a.id) ?? 0),
   }));
 }
+/**
+ * Sets an account to the balance the person counted. The difference becomes
+ * an income or expense in the system "Balance adjustment" category, which
+ * reports, budgets and monthly totals leave out. Returns the difference.
+ */
+export async function reconcileAccount(bookId: string, accountId: string, actualBalance: number): Promise<number> {
+  if (!Number.isSafeInteger(actualBalance)) throw new Error('INVALID_AMOUNT');
+  const current = (await getBalances(bookId)).find((b) => b.account_id === accountId);
+  if (!current) throw new Error('ACCOUNT_NOT_FOUND');
+  const diff = actualBalance - current.balance;
+  if (diff === 0) return 0;
+  const kind: Category['kind'] = diff > 0 ? 'income' : 'expense';
+  const categoryId = await transaction(async (db) => {
+    const existing = (
+      await rows<Category>(
+        db,
+        'SELECT * FROM categories WHERE user_id=? AND book_id=? AND kind=? AND i18n_key=? AND deleted_at IS NULL',
+        [currentUserId, bookId, kind, ADJUSTMENT_KEY],
+      )
+    )[0];
+    if (existing) return existing.id;
+    const id = uuidv7();
+    const now = Date.now();
+    await run(
+      db,
+      'INSERT INTO categories(id,user_id,book_id,name,i18n_key,kind,parent_id,icon,color,sort_order,is_default,created_at,updated_at,sync_state,server_rev) VALUES(?,?,?,NULL,?,?,NULL,?,?,999,1,?,?,?,0)',
+      [id, currentUserId, bookId, ADJUSTMENT_KEY, kind, 'tune', '#64748b', now, now, 'pending'],
+    );
+    return id;
+  });
+  await saveTransaction(bookId, {
+    type: kind,
+    amount: Math.abs(diff),
+    accountId,
+    categoryId,
+    occurredAt: Date.now(),
+    note: '',
+  });
+  return diff;
+}
 export async function getMonthlyTotals(
   bookId: string,
   from: number,
@@ -863,7 +939,7 @@ export async function getMonthlyTotals(
 ): Promise<Array<{ type: 'income' | 'expense'; currency: string; total: number }>> {
   return rows<{ type: 'income' | 'expense'; currency: string; total: number }>(
     await getDatabase(),
-    "SELECT type,currency,SUM(amount) AS total FROM transactions WHERE user_id=? AND book_id=? AND parent_id IS NULL AND deleted_at IS NULL AND occurred_at>=? AND occurred_at<? AND type IN('income','expense') GROUP BY type,currency",
+    `SELECT type,currency,SUM(amount) AS total FROM transactions WHERE user_id=? AND book_id=? AND parent_id IS NULL AND deleted_at IS NULL AND occurred_at>=? AND occurred_at<? AND type IN('income','expense') AND ${NOT_ADJUSTMENT} GROUP BY type,currency`,
     [currentUserId, bookId, from, to],
   );
 }
@@ -1739,10 +1815,11 @@ export async function getBudgetSummaries(
   const y = parseInt(yearStr, 10);
   const m = parseInt(mStr, 10) - 1;
 
-  const startOfMonth = new Date(y, m, 1).getTime();
-  const endOfMonth = new Date(y, m + 1, 1).getTime();
+  const startDay = getMonthStartDay();
+  const startOfMonth = new Date(y, m, startDay).getTime();
+  const endOfMonth = new Date(y, m + 1, startDay).getTime();
 
-  const startOfPrevMonth = new Date(y, m - 1, 1).getTime();
+  const startOfPrevMonth = new Date(y, m - 1, startDay).getTime();
   const endOfPrevMonth = startOfMonth;
 
   const budgets = await listBudgets(bookId);
@@ -1752,7 +1829,7 @@ export async function getBudgetSummaries(
     db,
     `SELECT category_id, SUM(amount) as total
      FROM transactions
-     WHERE book_id=? AND type='expense' AND parent_id IS NULL AND deleted_at IS NULL
+     WHERE book_id=? AND type='expense' AND parent_id IS NULL AND deleted_at IS NULL AND ${NOT_ADJUSTMENT}
        AND occurred_at >= ? AND occurred_at < ?
      GROUP BY category_id`,
     [bookId, startOfMonth, endOfMonth],
@@ -1763,7 +1840,7 @@ export async function getBudgetSummaries(
     db,
     `SELECT category_id, SUM(amount) as total
      FROM transactions
-     WHERE book_id=? AND type='expense' AND parent_id IS NULL AND deleted_at IS NULL
+     WHERE book_id=? AND type='expense' AND parent_id IS NULL AND deleted_at IS NULL AND ${NOT_ADJUSTMENT}
        AND occurred_at >= ? AND occurred_at < ?
      GROUP BY category_id`,
     [bookId, startOfPrevMonth, endOfPrevMonth],
@@ -2524,6 +2601,61 @@ export async function getWealthSummary(bookId: string): Promise<WealthSummary> {
   };
 }
 
+/** Spending per category for the `months` money-months ending with the one that starts at `lastFrom`. */
+export async function getCategoryTrends(bookId: string, lastFrom: number, months = 6, top = 4): Promise<CategoryTrend[]> {
+  const startDay = getMonthStartDay();
+  const last = new Date(lastFrom);
+  const starts = Array.from({ length: months + 1 }, (_, i) =>
+    new Date(last.getFullYear(), last.getMonth() - (months - 1) + i, startDay).getTime(),
+  );
+  const totals = await rows<{ category_id: string | null; bucket: number; total: number }>(
+    await getDatabase(),
+    `SELECT category_id, CASE ${starts.slice(0, -1).map((_, i) => `WHEN occurred_at<${starts[i + 1]} THEN ${i}`).join(' ')} END AS bucket, SUM(amount) AS total
+     FROM transactions WHERE user_id=? AND book_id=? AND type='expense' AND parent_id IS NULL AND deleted_at IS NULL AND ${NOT_ADJUSTMENT}
+     AND occurred_at>=? AND occurred_at<? GROUP BY category_id, bucket`,
+    [currentUserId, bookId, starts[0], starts[months]],
+  );
+  const categories = new Map((await listCategories(bookId, 'expense')).map((c) => [c.id, c]));
+  const byCategory = new Map<string, number[]>();
+  for (const row of totals) {
+    const key = row.category_id ?? 'uncategorized';
+    const list = byCategory.get(key) ?? Array(months).fill(0);
+    list[row.bucket] = addMinor(list[row.bucket], row.total);
+    byCategory.set(key, list);
+  }
+  return [...byCategory.entries()]
+    .sort((a, b) => b[1].reduce((x, y) => x + y, 0) - a[1].reduce((x, y) => x + y, 0))
+    .slice(0, top)
+    .map(([categoryId, amounts]) => {
+      const category = categories.get(categoryId);
+      return {
+        categoryId,
+        name: category?.name ?? null,
+        i18nKey: category?.i18n_key ?? (categoryId === 'uncategorized' ? 'other' : null),
+        color: category?.color ?? '#64748b',
+        months: amounts.map((amount, i) => ({ from: starts[i], amount })),
+      };
+    });
+}
+
+/** Income and spending of every book in one period, each in its own currency. */
+export async function getBookTotals(from: number, to: number): Promise<BookTotal[]> {
+  const books = await listBooks();
+  const totals = await rows<{ book_id: string; type: 'income' | 'expense'; total: number }>(
+    await getDatabase(),
+    `SELECT book_id,type,SUM(amount) AS total FROM transactions WHERE user_id=? AND parent_id IS NULL AND deleted_at IS NULL
+     AND type IN('income','expense') AND ${NOT_ADJUSTMENT} AND occurred_at>=? AND occurred_at<? GROUP BY book_id,type`,
+    [currentUserId, from, to],
+  );
+  return books.map((book) => ({
+    bookId: book.id,
+    name: book.name,
+    currency: book.currency,
+    income: totals.find((x) => x.book_id === book.id && x.type === 'income')?.total ?? 0,
+    expense: totals.find((x) => x.book_id === book.id && x.type === 'expense')?.total ?? 0,
+  }));
+}
+
 export async function getNetWorthHistory(bookId: string, days = 30): Promise<NetWorthHistoryPoint[]> {
   const db = await getDatabase();
   const accounts = await listAccounts(bookId, true);
@@ -2669,6 +2801,7 @@ export async function getReportData(
   const dayMap = new Map<string, { day: number; expense: number; income: number }>();
 
   for (const tx of allTx) {
+    if (tx.category_key === ADJUSTMENT_KEY) continue;
     if (tx.type === 'income') {
       totalIncome = addMinor(totalIncome, tx.amount);
       if (tx.account_id) {
@@ -2723,13 +2856,23 @@ export async function getReportData(
   const dailyAverageExpense = Math.round(totalExpense / daysPassed);
   const monthEndForecast = dailyAverageExpense * durationDays;
 
+  // Same categories in the period before, for "up/down vs last time".
+  const prevCategoryMap = new Map<string, number>();
+  for (const pt of await listTransactions({ bookId, from: from - (to - from), to: from, type: 'expense', limit: 200 })) {
+    if (pt.category_key === ADJUSTMENT_KEY) continue;
+    const key = pt.category_id ?? 'uncategorized';
+    prevCategoryMap.set(key, addMinor(prevCategoryMap.get(key) ?? 0, pt.amount));
+  }
+
   // Category breakdown
   const categoryBreakdown: ReportCategoryBreakdown[] = [];
   categoryMap.forEach((val, catId) => {
     const matched = categories.find((c) => c.id === catId);
     categoryBreakdown.push({
       categoryId: catId,
-      name: matched?.name ?? (catId === 'uncategorized' ? 'Other' : 'Category'),
+      name: matched?.name ?? '',
+      i18nKey: matched?.i18n_key ?? (catId === 'uncategorized' ? 'other' : null),
+      previousAmount: prevCategoryMap.get(catId) ?? 0,
       icon: matched?.icon ?? 'category',
       color: matched?.color ?? '#64748b',
       amount: val.amount,
@@ -2774,7 +2917,7 @@ export async function getReportData(
     .sort((a, b) => a.date.localeCompare(b.date));
 
   // Top expenses
-  const topExpenses = allTx.filter((t) => t.type === 'expense').sort((a, b) => b.amount - a.amount).slice(0, 10);
+  const topExpenses = allTx.filter((t) => t.type === 'expense' && t.category_key !== ADJUSTMENT_KEY).sort((a, b) => b.amount - a.amount).slice(0, 10);
 
   // Comparison period
   const duration = to - from;
@@ -2784,6 +2927,7 @@ export async function getReportData(
   let prevIncome = 0;
   let prevExpense = 0;
   for (const pt of prevTx) {
+    if (pt.category_key === ADJUSTMENT_KEY) continue;
     if (pt.type === 'income') prevIncome = addMinor(prevIncome, pt.amount);
     if (pt.type === 'expense') prevExpense = addMinor(prevExpense, pt.amount);
   }

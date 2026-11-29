@@ -1,3 +1,4 @@
+import { LegalEditor } from '../components/LegalEditor';
 import React, { useState, useEffect } from 'react';
 import { adminFetch } from '../lib/api';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
@@ -106,6 +107,7 @@ export function ContentPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <LegalEditor />
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>

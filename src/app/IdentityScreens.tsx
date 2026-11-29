@@ -1,3 +1,6 @@
+import { saveFile } from '../lib/saveFile';
+import logoUrl from '../assets/logo.svg';
+import { formatDate } from '../lib/dates';
 import { useState, useEffect } from 'react';
 import { IonButton, IonContent, IonModal, IonPage, IonSpinner } from '@ionic/react';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -15,6 +18,8 @@ function Field({
   type = 'text',
   placeholder,
   helperText,
+  inputMode,
+  autoComplete,
 }: {
   label: string;
   value: string;
@@ -22,12 +27,16 @@ function Field({
   type?: string;
   placeholder?: string;
   helperText?: string;
+  inputMode?: 'text' | 'numeric' | 'email' | 'tel';
+  autoComplete?: string;
 }) {
   return (
     <label className="identity-field">
       <span className="identity-field-label">{label}</span>
       <input
         type={type}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -105,7 +114,7 @@ function PhoneField({
         <button type="button" className="identity-country-button" onClick={() => setPickerOpen(true)} aria-label={t('identity.changeCountry', { country: names.of(selectedCountry.code), code: selectedCountry.dialCode })}>
           <span aria-hidden="true" className="identity-country-flag">{selectedCountry.flag}</span>
           <span>{selectedCountry.dialCode}</span>
-          <span className="identity-country-chevron" aria-hidden="true">⌄</span>
+          <span className="material-symbols-rounded identity-country-chevron" aria-hidden="true">expand_more</span>
         </button>
         <input
           type="tel"
@@ -118,7 +127,6 @@ function PhoneField({
           className="identity-input identity-phone-input"
         />
       </div>
-      <span className="identity-helper">{t('identity.selectedCountry', { country: names.of(selectedCountry.code) })}</span>
       <IonModal isOpen={pickerOpen} onDidDismiss={() => { setPickerOpen(false); setSearch(''); }} initialBreakpoint={0.85} breakpoints={[0,0.85,1]}>
         <IonContent className="identity-country-sheet"><div className="identity-country-sheet-inner"><h2>{t('identity.countryPickerTitle')}</h2><input className="identity-input" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t('identity.searchCountry')} aria-label={t('identity.searchCountry')} autoFocus />
           <div className="identity-country-list">{countries.length ? countries.map(country => <button type="button" key={country.code} className="identity-country-option" onClick={() => { onChangeCountry(country); setPickerOpen(false); }}><span className="identity-country-flag" aria-hidden="true">{country.flag}</span><span className="identity-country-name">{names.of(country.code)}</span><span className="identity-country-code">{country.dialCode}</span></button>) : <p>{t('identity.noCountries')}</p>}</div>
@@ -147,6 +155,48 @@ export function IdentityScreens({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [smsEnabled, setSmsEnabled] = useState(false);
+  const [resetStage, setResetStage] = useState<'phone' | 'code'>('phone');
+  const [code, setCode] = useState('');
+
+  useEffect(() => {
+    api<{ sms_enabled?: boolean }>('app/status')
+      .then((status) => setSmsEnabled(status.sms_enabled === true))
+      .catch(() => setSmsEnabled(false));
+  }, []);
+
+  async function submitReset() {
+    setBusy(true);
+    setError('');
+    setInfo('');
+    try {
+      const fullPhone = formatFullPhone(phone);
+      if (resetStage === 'phone') {
+        await api('auth/otp/send', { method: 'POST', body: JSON.stringify({ phone: fullPhone, purpose: 'reset' }) });
+        setResetStage('code');
+        setInfo(t('identity.codeSent'));
+        return;
+      }
+      if (password.length < 10) throw new ApiError('VALIDATION_ERROR', t('identity.passwordHint'));
+      if (password !== confirm) throw new ApiError('PASSWORD_MISMATCH', t('identity.passwordMismatch'));
+      await api('auth/password/reset', {
+        method: 'POST',
+        body: JSON.stringify({ phone: fullPhone, code: toAsciiDigits(code).trim(), password }),
+      });
+      setStep('login');
+      setResetStage('phone');
+      setCode('');
+      setPassword('');
+      setConfirm('');
+      setInfo(t('identity.resetDone'));
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'OFFLINE') setError(t('identity.offlineNotice'));
+      else if (e instanceof ApiError && e.code === 'INVALID_CODE') setError(t('identity.invalidCode'));
+      else setError(e instanceof ApiError ? e.message : t('identity.genericError'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const formatFullPhone = (p: string) => {
     const normalized = normalizePhone(p, country.code);
@@ -201,181 +251,249 @@ export function IdentityScreens({
       <IonContent className="identity-content" fullscreen>
         <div className="identity-container">
           {step === 'intro' ? (
-            <div className="identity-card onboarding-card">
-              <div className="onboarding-slide-art">
-                <div className={`onboarding-illustration slide-${slide}`}>
-                  <span className="material-symbols-rounded">
-                    {slide === 0
-                      ? 'account_balance_wallet'
-                      : slide === 1
-                        ? 'trending_up'
-                        : 'handshake'}
-                  </span>
+            <div className="auth-screen onboarding">
+              <header className="auth-hero onboarding-hero">
+                {slide === 0 ? (
+                  <img className="onboarding-logo" src={logoUrl} alt="" width={120} height={120} />
+                ) : (
+                  <div className={`onboarding-illustration slide-${slide}`}>
+                    <span className="material-symbols-rounded">{slide === 1 ? 'trending_up' : 'handshake'}</span>
+                  </div>
+                )}
+              </header>
+              <div className="auth-sheet onboarding-sheet">
+                <div className="onboarding-indicators" role="tablist" aria-label={t('identity.slides')}>
+                  {[0, 1, 2].map((idx) => (
+                    <button
+                      type="button"
+                      key={idx}
+                      role="tab"
+                      aria-selected={idx === slide}
+                      aria-label={t('identity.slideN', { n: idx + 1 })}
+                      className={`indicator-dot ${idx === slide ? 'active' : ''}`}
+                      onClick={() => setSlide(idx)}
+                    />
+                  ))}
                 </div>
-              </div>
-              <div className="onboarding-indicators">
-                {[0, 1, 2].map((idx) => (
-                  <span
-                    key={idx}
-                    className={`indicator-dot ${idx === slide ? 'active' : ''}`}
-                    onClick={() => setSlide(idx)}
-                  />
-                ))}
-              </div>
-              <h2>{t(`identity.slide${slide + 1}Title`)}</h2>
-              <p className="onboarding-text">{t(`identity.slide${slide + 1}Body`)}</p>
-              <div className="identity-btn-col">
-                <IonButton
-                  expand="block"
-                  className="brand-btn"
+                <h2>{t(`identity.slide${slide + 1}Title`)}</h2>
+                <p className="onboarding-text">{t(`identity.slide${slide + 1}Body`)}</p>
+                <button
+                  type="button"
+                  className="auth-primary"
                   onClick={() => {
                     if (slide < 2) setSlide(slide + 1);
                     else setStep('language');
                   }}
                 >
                   {t(slide < 2 ? 'identity.next' : 'identity.getStarted')}
-                </IonButton>
+                </button>
                 {slide < 2 && (
-                  <IonButton
-                    fill="clear"
-                    expand="block"
-                    onClick={() => setStep('language')}
-                  >
+                  <button type="button" className="auth-link onboarding-skip" onClick={() => setStep('language')}>
                     {t('identity.skip')}
-                  </IonButton>
+                  </button>
                 )}
               </div>
             </div>
           ) : step === 'language' ? (
-            <div className="identity-card">
-              <div className="identity-header-icon">
-                <span className="material-symbols-rounded">public</span>
-              </div>
-              <h2>{t('identity.chooseLanguage')}</h2>
-              <div className="language-choice-grid">
-                <button
-                  type="button"
-                  className={`lang-card ${i18n.language === 'en' ? 'selected' : ''}`}
-                  onClick={() => void setLanguage('en')}
-                >
-                  <span className="lang-title">{t('settings.english')}</span>
-                  <span className="lang-sub">{t('identity.englishDescription')}</span>
+            <div className="auth-screen compact">
+              <header className="auth-hero">
+                <img className="auth-logo" src={logoUrl} alt="" width={44} height={44} />
+                <h1>{t('appName')}</h1>
+              </header>
+              <div className="auth-sheet">
+                <h2 className="onboarding-title">{t('identity.chooseLanguage')}</h2>
+                <div className="language-choice-grid">
+                  <button
+                    type="button"
+                    className={`lang-card ${i18n.language === 'en' ? 'selected' : ''}`}
+                    aria-pressed={i18n.language === 'en'}
+                    onClick={() => void setLanguage('en')}
+                  >
+                    <span className="lang-title">{t('settings.english')}</span>
+                    <span className="lang-sub">{t('identity.englishDescription')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`lang-card ${i18n.language === 'bn' ? 'selected' : ''}`}
+                    aria-pressed={i18n.language === 'bn'}
+                    onClick={() => void setLanguage('bn')}
+                  >
+                    <span className="lang-title">{t('settings.bengali')}</span>
+                    <span className="lang-sub">{t('identity.bengaliDescription')}</span>
+                  </button>
+                </div>
+                <button type="button" className="auth-primary" onClick={() => setStep('login')}>
+                  {t('identity.continue')}
                 </button>
-                <button
-                  type="button"
-                  className={`lang-card ${i18n.language === 'bn' ? 'selected' : ''}`}
-                  onClick={() => void setLanguage('bn')}
-                >
-                  <span className="lang-title">{t('settings.bengali')}</span>
-                  <span className="lang-sub">{t('identity.bengaliDescription')}</span>
-                </button>
               </div>
-              <IonButton
-                expand="block"
-                className="brand-btn"
-                onClick={() => setStep('login')}
-              >
-                {t('identity.continue')}
-              </IonButton>
             </div>
           ) : (
-            <div className="identity-card">
-              <div className="identity-brand-header">
-                <div className="brand-logo-icon">
-                  <span className="material-symbols-rounded">account_balance_wallet</span>
-                </div>
+            <div className={`auth-screen ${step === 'login' ? '' : 'compact'}`}>
+              <header className="auth-hero">
+                <img className="auth-logo" src={logoUrl} alt="" width={64} height={64} />
                 <h1>{t('appName')}</h1>
-              </div>
+                <p>{t('tagline')}</p>
+              </header>
 
-              <h2>{t(`identity.${step}Title`)}</h2>
-
-              {info && <p className="identity-info-banner">{info}</p>}
-              {error && <p role="alert" className="identity-error-banner">{error}</p>}
-
-              {step === 'register' && (
-                <Field
-                  label={t('identity.name')}
-                  value={name}
-                  onChange={setName}
-                  placeholder={t('identity.namePlaceholder')}
-                />
-              )}
-
-              {step === 'forgot' ? (
-                <p className="section-note">{t('identity.resetUnavailable')}</p>
-              ) : (
-                <PhoneField
-                  label={t('identity.phone')}
-                  phone={phone}
-                  onChangePhone={setPhone}
-                  selectedCountry={country}
-                  onChangeCountry={setCountry}
-                />
-              )}
-
-              {(step === 'login' || step === 'register') && (
-                <PasswordField
-                  label={t('identity.password')}
-                  value={password}
-                  onChange={setPassword}
-                  helperText={step !== 'login' ? t('identity.passwordHint') : undefined}
-                />
-              )}
-
-              {step === 'register' && (
-                <>
-                  <PasswordField
-                    label={t('identity.confirmPassword')}
-                    value={confirm}
-                    onChange={setConfirm}
-                  />
-                  <label className="identity-check">
-                    <input
-                      type="checkbox"
-                      checked={terms}
-                      onChange={(e) => setTerms(e.target.checked)}
-                    />
-                    <span>{t('identity.acceptTerms')}</span>
-                  </label>
-                </>
-              )}
-
-              {step !== 'forgot' && (
-                <IonButton
-                  expand="block"
-                  disabled={busy}
-                  className="brand-btn"
-                  onClick={() => void submitAuth()}
-                >
-                  {busy ? <IonSpinner name="dots" /> : t(`identity.${step}Action`)}
-                </IonButton>
-              )}
-
-              {step === 'login' && (
-                <IonButton
-                  fill="clear"
-                  expand="block"
-                  onClick={() => {
-                    setError('');
-                    setInfo('');
-                    setStep('forgot');
-                  }}
-                >
-                  {t('identity.forgotPassword')}
-                </IonButton>
-              )}
-
-              <IonButton
-                fill="clear"
-                expand="block"
-                onClick={() => {
-                  setError('');
-                  setInfo('');
-                  setStep(step === 'login' ? 'register' : 'login');
+              <form
+                className="auth-sheet"
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (step === 'forgot') void submitReset();
+                  else void submitAuth();
                 }}
               >
-                {t(step === 'login' ? 'identity.createAccount' : 'identity.backToLogin')}
-              </IonButton>
+                {step === 'forgot' ? (
+                  <div className="auth-sheet-head">
+                    <button
+                      type="button"
+                      className="auth-back"
+                      aria-label={t('identity.backToLogin')}
+                      onClick={() => {
+                        setError('');
+                        setInfo('');
+                        setStep('login');
+                      }}
+                    >
+                      <span className="material-symbols-rounded">arrow_back</span>
+                    </button>
+                    <div>
+                      <h2>{t('identity.forgotTitle')}</h2>
+                      <p>{t(resetStage === 'phone' ? 'identity.resetLead' : 'identity.resetCodeLead')}</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="auth-tabs" role="tablist" aria-label={t('appName')}>
+                    {(['login', 'register'] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={step === tab}
+                        className={step === tab ? 'active' : ''}
+                        onClick={() => {
+                          setError('');
+                          setInfo('');
+                          setStep(tab);
+                        }}
+                      >
+                        {t(`identity.${tab}Title`)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {info && <p className="identity-info-banner" role="status">{info}</p>}
+                {error && <p role="alert" className="identity-error-banner">{error}</p>}
+
+                {step === 'register' && (
+                  <Field
+                    label={t('identity.name')}
+                    value={name}
+                    onChange={setName}
+                    placeholder={t('identity.namePlaceholder')}
+                    autoComplete="name"
+                  />
+                )}
+
+                {step === 'forgot' && !smsEnabled ? (
+                  <p className="section-note">{t('identity.resetUnavailable')}</p>
+                ) : (
+                  <PhoneField
+                    label={t('identity.phone')}
+                    phone={phone}
+                    onChangePhone={setPhone}
+                    selectedCountry={country}
+                    onChangeCountry={setCountry}
+                  />
+                )}
+
+                {step === 'forgot' && smsEnabled && resetStage === 'code' && (
+                  <>
+                    <Field
+                      label={t('identity.codeLabel')}
+                      value={code}
+                      onChange={setCode}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                    />
+                    <PasswordField
+                      label={t('identity.newPassword')}
+                      value={password}
+                      onChange={setPassword}
+                      helperText={t('identity.passwordHint')}
+                    />
+                    <PasswordField label={t('identity.confirmPassword')} value={confirm} onChange={setConfirm} />
+                  </>
+                )}
+
+                {(step === 'login' || step === 'register') && (
+                  <PasswordField
+                    label={t('identity.password')}
+                    value={password}
+                    onChange={setPassword}
+                    helperText={step === 'register' ? t('identity.passwordHint') : undefined}
+                  />
+                )}
+
+                {step === 'login' && smsEnabled && (
+                  <button
+                    type="button"
+                    className="auth-link auth-forgot"
+                    onClick={() => {
+                      setError('');
+                      setInfo('');
+                      setResetStage('phone');
+                      setStep('forgot');
+                    }}
+                  >
+                    {t('identity.forgotPassword')}
+                  </button>
+                )}
+
+                {step === 'register' && (
+                  <>
+                    <PasswordField label={t('identity.confirmPassword')} value={confirm} onChange={setConfirm} />
+                    <label className="identity-check">
+                      <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+                      <span>{t('identity.acceptTerms')}</span>
+                    </label>
+                  </>
+                )}
+
+                {(step !== 'forgot' || smsEnabled) && (
+                  <button type="submit" className="auth-primary" disabled={busy}>
+                    {busy ? (
+                      <IonSpinner name="dots" />
+                    ) : step === 'forgot' ? (
+                      t(resetStage === 'phone' ? 'identity.sendCode' : 'identity.resetAction')
+                    ) : (
+                      t(`identity.${step}Action`)
+                    )}
+                  </button>
+                )}
+
+                {step !== 'forgot' && (
+                  <p className="auth-switch">
+                    {t(step === 'login' ? 'identity.noAccount' : 'identity.haveAccount')}{' '}
+                    <button
+                      type="button"
+                      className="auth-link"
+                      onClick={() => {
+                        setError('');
+                        setInfo('');
+                        setStep(step === 'login' ? 'register' : 'login');
+                      }}
+                    >
+                      {t(step === 'login' ? 'identity.registerTitle' : 'identity.loginTitle')}
+                    </button>
+                  </p>
+                )}
+                <p className="app-credit auth-credit">
+                  {t('settings.developedBy')} <strong>{t('settings.developerName')}</strong>
+                </p>
+              </form>
             </div>
           )}
         </div>
@@ -438,6 +556,150 @@ export function AccessScreen({
         </div>
       </IonContent>
     </IonPage>
+  );
+}
+
+/** Phone verification and phone change. Shown only when the server's SMS system is on. */
+function PhoneCodeCard({ user, onUpdate }: { user: User; onUpdate: (u: User) => void }) {
+  const { t } = useTranslation();
+  const [enabled, setEnabled] = useState(false);
+  const [mode, setMode] = useState<'idle' | 'verify' | 'change-phone' | 'change-code'>('idle');
+  const [country, setCountry] = useState<Country>(() => countryFromLocale(navigator.language));
+  const [newPhone, setNewPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    api<{ sms_enabled?: boolean }>('app/status')
+      .then((status) => setEnabled(status.sms_enabled === true))
+      .catch(() => setEnabled(false));
+  }, []);
+
+  if (!enabled) return null;
+
+  const fullNewPhone = () => {
+    const normalized = normalizePhone(newPhone, country.code);
+    if (!normalized?.isValid) throw new ApiError('INVALID_PHONE', t('identity.invalidPhone'));
+    return normalized.e164;
+  };
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setMessage('');
+    try {
+      await action();
+    } catch (e) {
+      setMessage(e instanceof ApiError && e.code === 'INVALID_CODE' ? t('identity.invalidCode') : e instanceof ApiError ? e.message : t('identity.genericError'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const reset = () => {
+    setMode('idle');
+    setCode('');
+    setPassword('');
+    setNewPhone('');
+  };
+
+  return (
+    <div className="identity-card">
+      <h3>{t('identity.phone')}</h3>
+      <p className="section-note">
+        {user.phone} · {user.phone_verified_at ? t('identity.phoneVerified') : t('identity.phoneNotVerified')}
+      </p>
+      {message && <p role="alert" className="identity-error-banner">{message}</p>}
+      {mode === 'idle' && (
+        <div className="identity-btn-col">
+          {!user.phone_verified_at && (
+            <IonButton
+              expand="block"
+              fill="outline"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await api('auth/otp/send', { method: 'POST', body: JSON.stringify({ phone: user.phone, purpose: 'verify' }) });
+                  setMode('verify');
+                })
+              }
+            >
+              {t('identity.verifyPhone')}
+            </IonButton>
+          )}
+          <IonButton expand="block" fill="outline" onClick={() => setMode('change-phone')}>
+            {t('identity.changePhone')}
+          </IonButton>
+        </div>
+      )}
+      {mode === 'verify' && (
+        <>
+          <Field label={t('identity.codeLabel')} value={code} onChange={setCode} inputMode="numeric" autoComplete="one-time-code" />
+          <IonButton
+            expand="block"
+            className="brand-btn"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await api('auth/otp/verify', { method: 'POST', body: JSON.stringify({ code: toAsciiDigits(code).trim() }) });
+                onUpdate({ ...user, phone_verified_at: new Date().toISOString() });
+                reset();
+              })
+            }
+          >
+            {t('identity.confirmCode')}
+          </IonButton>
+        </>
+      )}
+      {mode === 'change-phone' && (
+        <>
+          <PhoneField label={t('identity.newPhone')} phone={newPhone} onChangePhone={setNewPhone} selectedCountry={country} onChangeCountry={setCountry} />
+          <PasswordField label={t('identity.password')} value={password} onChange={setPassword} />
+          <IonButton
+            expand="block"
+            className="brand-btn"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await api('me/phone/change', { method: 'POST', body: JSON.stringify({ new_phone: fullNewPhone(), password }) });
+                setMode('change-code');
+              })
+            }
+          >
+            {t('identity.sendCode')}
+          </IonButton>
+        </>
+      )}
+      {mode === 'change-code' && (
+        <>
+          <p className="section-note">{t('identity.codeSentTo', { phone: newPhone })}</p>
+          <Field label={t('identity.codeLabel')} value={code} onChange={setCode} inputMode="numeric" autoComplete="one-time-code" />
+          <IonButton
+            expand="block"
+            className="brand-btn"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                const res = await api<{ user: User }>('me/phone/change', {
+                  method: 'POST',
+                  body: JSON.stringify({ new_phone: fullNewPhone(), code: toAsciiDigits(code).trim() }),
+                });
+                onUpdate({ ...user, ...res.user });
+                reset();
+              })
+            }
+          >
+            {t('identity.confirmCode')}
+          </IonButton>
+        </>
+      )}
+      {mode !== 'idle' && (
+        <IonButton expand="block" fill="clear" onClick={reset}>
+          {t('common.cancel')}
+        </IonButton>
+      )}
+    </div>
   );
 }
 
@@ -577,13 +839,7 @@ export function ProfileScreen({
   async function exportData() {
     try {
       const data = await api<object>('me/export');
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `tohobil-data-${Date.now()}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      await saveFile(`tohobil-data-${Date.now()}.json`, JSON.stringify(data, null, 2), 'application/json');
       setInfo(t('identity.dataExported'));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('identity.genericError'));
@@ -642,6 +898,8 @@ export function ProfileScreen({
 
           {info && <p className="identity-info-banner">{info}</p>}
           {error && <p role="alert" className="identity-error-banner">{error}</p>}
+
+          <PhoneCodeCard user={draft} onUpdate={(u) => { setDraft(u); onUpdate(u); }} />
 
           <div className="identity-card">
             <h3>{t('identity.profile')}</h3>
@@ -781,7 +1039,7 @@ export function ProfileScreen({
                       <span className="current-badge">{t('identity.currentDevice')}</span>
                     )}
                     <span className="session-time">
-                      {s.last_used_at ? new Date(s.last_used_at).toLocaleDateString() : ''}
+                      {s.last_used_at ? formatDate(s.last_used_at) : ''}
                     </span>
                   </div>
                   {!s.is_current && (

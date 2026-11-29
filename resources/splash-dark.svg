@@ -23,10 +23,14 @@
     <circle cx="398" cy="264" r="10" fill="url(#splashBrandGradDark)" />
 
     <!-- Vector Taka Sign -->
-    <g fill="#14B8A6">
-      <path d="M 216 214 C 200 214 186 226 186 242 C 186 257 198 268 214 268 C 228 268 238 259 242 248 C 246 258 256 266 270 266 C 286 266 296 254 296 238 L 296 224 L 276 224 L 276 238 C 276 244 272 248 266 248 C 260 248 254 242 254 234 L 254 214 Z M 214 232 C 220 232 225 237 225 242 C 225 247 220 251 214 251 C 209 251 204 247 204 242 C 204 237 209 232 214 232 Z" />
-      <path d="M 276 250 L 276 332 C 276 337 272 342 266 342 C 260 342 256 337 256 332 L 256 308 L 236 308 L 236 332 C 236 348 249 360 266 360 C 283 360 296 348 296 332 L 296 250 Z" />
-      <rect x="242" y="284" width="68" height="18" rx="9" fill="#6366F1" />
+    <g transform="translate(0 0) scale(1)" fill="none" stroke="url(#takaSplashdark)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+
+      <linearGradient id="takaSplashdark" gradientUnits="userSpaceOnUse" x1="190" y1="190" x2="310" y2="350"><stop offset="0%" stop-color="#14B8A6" /><stop offset="100%" stop-color="#6366F1" /></linearGradient>
+
+      <path d="M 192 222 C 192 196 228 190 240 214 L 240 318 C 240 352 296 356 302 320 C 306 296 282 290 270 306" />
+
+      <path d="M 204 262 L 290 262" />
+
     </g>
   </g>
 

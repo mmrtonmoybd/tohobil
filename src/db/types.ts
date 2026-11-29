@@ -470,6 +470,8 @@ export type NetWorthHistoryPoint = {
 export type ReportCategoryBreakdown = {
   categoryId: string;
   name: string;
+  i18nKey: string | null;
+  previousAmount: number;
   icon: string;
   color: string;
   amount: number;
@@ -522,6 +524,16 @@ export type ReportData = {
     expenseDeltaPct: number;
   };
 };
+
+export type CategoryTrend = {
+  categoryId: string;
+  name: string | null;
+  i18nKey: string | null;
+  color: string;
+  months: { from: number; amount: number }[];
+};
+
+export type BookTotal = { bookId: string; name: string; currency: string; income: number; expense: number };
 
 export type CalendarDayData = {
   date: string; // YYYY-MM-DD

@@ -11,7 +11,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../app/identity';
 import { getAttachmentStorageUsage } from '../../db/repository';
-import { clearDownloadedCache } from '../../lib/fileStorage';
+import { CACHE_LIMIT_CHOICES_MB, clearDownloadedCache, getCacheLimitMb, setCacheLimitMb } from '../../lib/fileStorage';
 import { uploadQueue } from '../../sync/uploadQueue';
 
 export function StorageSettingsScreen({
@@ -37,7 +37,7 @@ export function StorageSettingsScreen({
       setLocalCount(res.total_count);
     });
 
-    void api<{ storage: { used_bytes: number; quota_bytes: number } }>('/api/v1/storage/usage')
+    void api<{ storage: { used_bytes: number; quota_bytes: number } }>('storage/usage')
       .then((res) => {
         setServerUsedBytes(res.storage.used_bytes);
         setServerQuotaBytes(res.storage.quota_bytes);
@@ -46,6 +46,8 @@ export function StorageSettingsScreen({
         // Offline or unauthenticated
       });
   }, []);
+
+  const [cacheLimit, setCacheLimit] = useState(getCacheLimitMb);
 
   const handleToggleWifi = async () => {
     const next = !wifiOnly;
@@ -188,6 +190,30 @@ export function StorageSettingsScreen({
               </span>
               {clearing ? t('common.clearing') : t('storage.clearCache')}
             </button>
+            <div className="settings-line" style={{ marginTop: 12 }}>
+              <div>
+                <div className="settings-line-title">{t('storage.cacheLimit')}</div>
+                <div className="settings-line-sub">{t('storage.cacheLimitDesc')}</div>
+              </div>
+              <select
+                aria-label={t('storage.cacheLimit')}
+                value={cacheLimit}
+                onChange={(e) => {
+                  const mb = Number(e.target.value);
+                  setCacheLimit(mb);
+                  void setCacheLimitMb(mb).then(() => getAttachmentStorageUsage()).then((res) => {
+                    setLocalBytes(res.total_size);
+                    setLocalCount(res.total_count);
+                  });
+                }}
+              >
+                {CACHE_LIMIT_CHOICES_MB.map((mb) => (
+                  <option key={mb} value={mb}>
+                    {mb >= 1000 ? `${mb / 1000} GB` : `${mb} MB`}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {/* Upload Settings Card */}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { adminFetch } from '../lib/api';
+import { ServerTable, type ServerColumn } from '../components/ServerTable';
 import { t } from '../lib/copy';
 import { Smartphone, Shield, Plus, Trash2 } from 'lucide-react';
 
@@ -16,6 +17,8 @@ interface DeviceItem {
   app_version: string | null;
   status: 'active' | 'blocked';
   last_seen_at: string;
+  last_ip?: string | null;
+  has_push?: number | string;
 }
 
 interface BlocklistItem {
@@ -29,7 +32,9 @@ interface BlocklistItem {
 
 export function DevicesPage() {
   const [tab, setTab] = useState<'devices' | 'blocklist'>('devices');
-  const [devices, setDevices] = useState<DeviceItem[]>([]);
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [deviceStatus, setDeviceStatus] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const [blocklist, setBlocklist] = useState<BlocklistItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -45,8 +50,8 @@ export function DevicesPage() {
     setLoading(true);
     try {
       if (tab === 'devices') {
-        const res = await adminFetch<{ data: DeviceItem[] }>(`devices?search=${encodeURIComponent(search)}`);
-        setDevices(res.data);
+        setAppliedSearch(search.trim());
+        setReloadKey((k) => k + 1);
       } else {
         const res = await adminFetch<{ data: BlocklistItem[] }>('blocklist');
         setBlocklist(res.data);
@@ -65,6 +70,28 @@ export function DevicesPage() {
   useEffect(() => {
     adminFetch<NonNullable<typeof suspicious>>('devices/suspicious').then(setSuspicious).catch(() => setSuspicious(null));
   }, []);
+
+  const deviceColumns: ServerColumn<DeviceItem>[] = [
+    { id: 'model', header: 'Device', sortKey: 'd.model', cell: (d) => <strong>{d.manufacturer ? `${d.manufacturer} ${d.model ?? ''}` : d.model || 'Unknown'}</strong> },
+    { id: 'user', header: 'User', sortKey: 'u.name', cell: (d) => (d.user_name ? `${d.user_name} (${d.user_phone})` : `User #${d.user_id}`) },
+    { id: 'platform', header: 'Platform', sortKey: 'd.platform', cell: (d) => `${d.platform} ${d.os_version ?? ''}` },
+    { id: 'app_version', header: 'App version', sortKey: 'd.app_version', cell: (d) => d.app_version || '—' },
+    { id: 'push', header: 'Push', cell: (d) => (Number(d.has_push) ? 'Yes' : 'No'), hiddenByDefault: true },
+    { id: 'ip', header: 'Last IP', cell: (d) => d.last_ip ?? '—', hiddenByDefault: true },
+    { id: 'uid', header: 'Device ID', cell: (d) => <span style={{ fontFamily: 'monospace', fontSize: 11 }}>{d.device_uid.slice(0, 16)}…</span>, hiddenByDefault: true },
+    { id: 'status', header: 'Status', sortKey: 'd.status', cell: (d) => <span className={`badge ${d.status === 'active' ? 'badge-success' : 'badge-danger'}`}>{d.status}</span> },
+    { id: 'last_seen_at', header: 'Last seen', sortKey: 'd.last_seen_at', cell: (d) => (d.last_seen_at ? new Date(d.last_seen_at.replace(' ', 'T')).toLocaleString() : '—') },
+    {
+      id: 'actions',
+      header: 'Actions',
+      align: 'right',
+      cell: (d) => (
+        <button className="btn-secondary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => void toggleDeviceBlock(d)}>
+          {d.status === 'active' ? 'Block device' : 'Unblock'}
+        </button>
+      ),
+    },
+  ];
 
   async function toggleDeviceBlock(device: DeviceItem) {
     const isBlock = device.status === 'active';
@@ -123,6 +150,11 @@ export function DevicesPage() {
 
       <form className="surface-card" style={{ padding: 12, display: 'flex', gap: 8 }} onSubmit={(event) => { event.preventDefault(); loadData(); }}>
         <input className="input-field" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('searchDevices')} />
+        <select className="input-field" style={{ width: 140 }} value={deviceStatus} onChange={(event) => setDeviceStatus(event.target.value)}>
+          <option value="">All statuses</option>
+          <option value="active">Active</option>
+          <option value="blocked">Blocked</option>
+        </select>
         <button className="btn-primary" type="submit">Search</button>
       </form>
       {suspicious && (
@@ -156,50 +188,15 @@ export function DevicesPage() {
       <div className="surface-card">
         <div className="table-container">
           {tab === 'devices' ? (
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Device Model</th>
-                  <th>User Account</th>
-                  <th>OS / App Version</th>
-                  <th>Hardware UID</th>
-                  <th>Status</th>
-                  <th>Last Seen</th>
-                  <th style={{ textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr><td colSpan={7} style={{ textAlign: 'center', padding: 24 }}>Loading devices...</td></tr>
-                ) : devices.length === 0 ? (
-                  <tr><td colSpan={7} style={{ textAlign: 'center', padding: 24 }}>No devices found</td></tr>
-                ) : (
-                  devices.map((d) => (
-                    <tr key={d.id}>
-                      <td style={{ fontWeight: 600 }}>{d.manufacturer ? `${d.manufacturer} ${d.model}` : d.model || 'Generic Android'}</td>
-                      <td>{d.user_name ? `${d.user_name} (${d.user_phone})` : `User #${d.user_id}`}</td>
-                      <td>{d.platform} {d.os_version} (v{d.app_version || '0.1.0'})</td>
-                      <td style={{ fontFamily: 'monospace', fontSize: 11 }}>{d.device_uid.slice(0, 16)}...</td>
-                      <td>
-                        <span className={`badge ${d.status === 'active' ? 'badge-success' : 'badge-danger'}`}>
-                          {d.status}
-                        </span>
-                      </td>
-                      <td>{new Date(d.last_seen_at).toLocaleString()}</td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button
-                          className="btn-secondary"
-                          style={{ padding: '4px 10px', fontSize: 12 }}
-                          onClick={() => toggleDeviceBlock(d)}
-                        >
-                          {d.status === 'active' ? 'Block Device' : 'Unblock'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+            <ServerTable
+              endpoint="devices"
+              params={{ search: appliedSearch, status: deviceStatus }}
+              columns={deviceColumns}
+              storageKey="devices"
+              exportName="devices"
+              reloadKey={reloadKey}
+              emptyText="No devices found"
+            />
           ) : (
             <table className="admin-table">
               <thead>

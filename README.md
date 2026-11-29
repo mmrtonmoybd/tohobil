@@ -4,7 +4,7 @@ Tohobil (তহবিল) is a personal finance app for everyday money. It keeps
 
 The Android app works offline. A PHP API stores the backup, and a separate admin site operates users, devices, and app settings without opening anyone's ledger.
 
-Author: [Moshiur Rahman](https://github.com/mmrtonmoybd)
+Developed by [Moshiur Rahman](https://github.com/mmrtonmoybd) (মশিউর রহমান)
 
 ## Features
 
@@ -17,7 +17,7 @@ Author: [Moshiur Rahman](https://github.com/mmrtonmoybd)
 - Tools for zakat, loan EMI, FDR/DPS, and currency conversion
 - English and Bengali, with every visible string in both language files
 - App lock with a PIN and biometrics
-- Phone and password sign-in. Text-message codes are off until an SMS gateway is connected. A signed-in person changes their password from Profile. Deleting an account requires that password
+- Phone and password sign-in. Text-message codes (password reset, phone verification, phone change) are switched on or off from Admin → SMS and are off by default; production needs a real SMS gateway driver first. Deleting an account requires the password, or a code when SMS is on
 - Daily exchange-rate snapshot on the server. The app reads the stored rates. It does not call the rate provider itself
 
 ## Project layout

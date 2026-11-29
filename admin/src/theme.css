@@ -196,3 +196,39 @@ table.admin-table tr:hover td {
   .admin-main { width: 100%; }
   .admin-table { min-width: 680px; }
 }
+
+/* Server tables */
+.server-table .th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.server-table .table-message {
+  text-align: center;
+  padding: 32px;
+  color: var(--admin-muted);
+}
+.server-table .table-error {
+  margin: 0 12px 8px;
+  color: #dc2626;
+  font-size: 13px;
+}
+.server-table .table-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-top: 1px solid var(--admin-border);
+  font-size: 13px;
+  color: var(--admin-muted);
+}
+.retention-table td {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

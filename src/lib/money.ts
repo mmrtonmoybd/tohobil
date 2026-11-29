@@ -1,3 +1,4 @@
+import { getDisplayPrefs, type DisplayPrefs } from './displayPrefs';
 const minorDigits: Record<string, number> = {
   BDT: 2,
   USD: 2,
@@ -46,35 +47,29 @@ export function formatMinor(
   amount: number,
   currency: string,
   language: string,
+  prefs: DisplayPrefs = getDisplayPrefs(),
 ): string {
   if (!Number.isSafeInteger(amount)) throw new Error('INVALID_MINOR_UNITS');
   const digits = currencyDigits(currency);
   const divisor = 10n ** BigInt(digits);
-  const locale =
-    language === 'bn' ? 'bn-BD' : currency === 'BDT' ? 'en-IN' : 'en';
+  const lakh =
+    prefs.grouping === 'lakh' ||
+    (prefs.grouping === 'auto' && (currency === 'BDT' || language === 'bn'));
+  const bengali = prefs.bengaliDigits ?? language === 'bn';
   const abs = BigInt(amount < 0 ? -amount : amount);
   const whole = abs / divisor;
   const frac = abs % divisor;
-  const wholeText = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: 0,
-  }).format(whole);
-  const fractional = digits
-    ? `.${
-        language === 'bn'
-          ? frac
-              .toString()
-              .padStart(digits, '0')
-              .replace(/[0-9]/g, (digit) => '০১২৩৪৫৬৭৮৯'[Number(digit)])
-          : frac.toString().padStart(digits, '0')
-      }`
-    : '';
+  const ascii =
+    new Intl.NumberFormat(lakh ? 'en-IN' : 'en-US', { maximumFractionDigits: 0 }).format(whole) +
+    (digits ? `.${frac.toString().padStart(digits, '0')}` : '');
+  const number = bengali ? ascii.replace(/[0-9]/g, (digit) => '০১২৩৪৫৬৭৮৯'[Number(digit)]) : ascii;
   const symbol =
     currency === 'BDT'
       ? '৳'
-      : (new Intl.NumberFormat(locale, { style: 'currency', currency })
+      : (new Intl.NumberFormat('en', { style: 'currency', currency })
           .formatToParts(0)
           .find((x) => x.type === 'currency')?.value ?? currency);
-  return `${amount < 0 ? '−' : ''}${symbol}${wholeText}${fractional}`;
+  return `${amount < 0 ? '−' : ''}${symbol}${number}`;
 }
 export function addMinor(...values: number[]): number {
   const total = values.reduce((sum, v) => {

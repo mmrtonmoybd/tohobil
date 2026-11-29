@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Share } from '@capacitor/share';
+import { saveFile } from '../lib/saveFile';
 import type { Attachment } from '../db/types';
 import { resolveFileSrc, downloadAndCacheRemoteFile } from '../lib/fileStorage';
 
@@ -26,6 +26,9 @@ export function AttachmentViewer({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
+  const panRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const [gesturing, setGesturing] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -79,36 +82,55 @@ export function AttachmentViewer({
     if (hasPrev) setIndex(index - 1);
   };
 
+  const currentBlob = async () => (await fetch(currentSrc)).blob();
+
+  // Share and "save a copy" both go through the share sheet on a phone,
+  // which offers Files/Drive as well as apps.
   const handleShare = async () => {
     if (!currentSrc) return;
     try {
-      await Share.share({
-        title: current.original_name,
-        url: currentSrc,
-        dialogTitle: current.original_name,
-      });
+      await saveFile(current.original_name, await currentBlob(), current.mime);
     } catch {
-      // User cancelled share or share unavailable
+      // Share sheet closed or file unreadable.
     }
   };
 
-  const handleDownloadCopy = () => {
-    if (!currentSrc) return;
-    const a = document.createElement('a');
-    a.href = currentSrc;
-    a.download = current.original_name;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  };
+  const handleDownloadCopy = handleShare;
+
+  const distance = (touches: React.TouchList) =>
+    Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length === 1) {
+    setGesturing(true);
+    if (e.touches.length === 2) {
+      pinchRef.current = { distance: distance(e.touches), zoom };
+      touchStartRef.current = null;
+    } else if (e.touches.length === 1) {
       touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      panRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, panX: pan.x, panY: pan.y };
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length === 2 && pinchRef.current) {
+      const next = Math.min(4, Math.max(1, (pinchRef.current.zoom * distance(e.touches)) / pinchRef.current.distance));
+      setZoom(next);
+      if (next === 1) setPan({ x: 0, y: 0 });
+    } else if (e.touches.length === 1 && zoom > 1 && panRef.current) {
+      const start = panRef.current;
+      setPan({
+        x: start.panX + (e.touches[0].clientX - start.x) / zoom,
+        y: start.panY + (e.touches[0].clientY - start.y) / zoom,
+      });
     }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
+    if (e.touches.length < 2) pinchRef.current = null;
+    if (e.touches.length === 0) {
+      panRef.current = null;
+      setGesturing(false);
+    }
     if (!touchStartRef.current || zoom > 1) return;
     const touch = e.changedTouches[0];
     const diffX = touch.clientX - touchStartRef.current.x;
@@ -239,8 +261,10 @@ export function AttachmentViewer({
           justifyContent: 'center',
           position: 'relative',
           overflow: 'hidden',
+          touchAction: 'none',
         }}
         onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onDoubleClick={handleDoubleTap}
       >
@@ -255,7 +279,7 @@ export function AttachmentViewer({
               maxHeight: '100%',
               objectFit: 'contain',
               transform: `scale(${zoom}) translate(${pan.x}px, ${pan.y}px)`,
-              transition: zoom === 1 ? 'transform 0.2s ease' : 'none',
+              transition: gesturing ? 'none' : 'transform 0.2s ease',
               cursor: zoom > 1 ? 'grab' : 'zoom-in',
             }}
           />

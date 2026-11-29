@@ -114,3 +114,53 @@ These commands refuse to run from the web:
 - `php spark cron:minute` every minute for push jobs and scheduled campaigns.
 - `php spark cron:automations` every 15 minutes.
 - `php spark cron:daily` for stats, expired OTP and blocklist cleanup, orphan files, accounts past the 30-day deletion grace, and an exchange-rate snapshot stored as decimal strings.
+
+## Additions (November 2026)
+
+### Method override
+
+Shared hosts often block `PUT`, `PATCH` and `DELETE`. Send those as `POST` with the header `X-HTTP-Method-Override: PUT` (or `PATCH`, `DELETE`). The server restores the method before routing. Every route below that says `PUT` or `DELETE` accepts this form.
+
+### Text-message codes
+
+All four answer `503 SMS_NOT_CONFIGURED` while the SMS system is off (Admin → SMS). `GET /api/v1/app/status` returns `"sms_enabled": true|false`.
+
+`POST /api/v1/auth/otp/send`
+
+```json
+{ "phone": "01712345678", "purpose": "reset" }
+```
+
+`purpose` is `reset` (no sign-in needed) or `verify` (signed in, own number). The answer is `{"ok": true, "expires_in": 600}` whether or not the phone has an account. Limits: 3 per phone per 10 minutes, 10 per IP per hour.
+
+`POST /api/v1/auth/password/reset`
+
+```json
+{ "phone": "+8801712345678", "code": "123456", "password": "new password 10+" }
+```
+
+Signs out every device. `422 INVALID_CODE` for a wrong, used or expired code; a code locks after 5 wrong guesses.
+
+`POST /api/v1/auth/otp/verify` (signed in) — `{ "code": "123456" }` marks the account's phone as verified.
+
+`POST /api/v1/me/phone/change` (signed in) — two steps: `{ "new_phone": "...", "password": "..." }` sends a code to the new number, then `{ "new_phone": "...", "code": "123456" }` moves the account and returns the updated `user`.
+
+### Feedback with a screenshot
+
+`POST /api/v1/feedback` also accepts `multipart/form-data` with `subject`, `message` and an optional `screenshot` (JPEG, PNG or WebP, at most 3 MB). The ticket appears in Admin → Support.
+
+### Public pages
+
+`GET /privacy` and `GET /terms` serve the privacy policy and terms. Admins edit them in Content; an empty page falls back to the copy in `docs/`.
+
+### Admin API
+
+| Method | Path | Permission | Notes |
+| --- | --- | --- | --- |
+| POST | `/admin-api/v1/sms/settings` | `sms.manage` | `{ "enabled": true, "driver": "log", "sender": "Tohobil" }` |
+| POST | `/admin-api/v1/sms/test` | `sms.manage` | Sends a real code through the active driver |
+| GET / POST | `/admin-api/v1/content/legal` | `content.manage` | `{ "page": "privacy" \| "terms", "html": "..." }`; empty `html` restores the bundled copy |
+| GET | `/admin-api/v1/support/{id}/screenshot` | `support.view` | The screenshot attached to a ticket |
+| GET | `/admin-api/v1/users`, `/devices`, `/support` | as before | Add `sort` and `dir=ASC\|DESC`; `export=csv` returns every matching row as CSV and needs `export.data` |
+
+`GET /admin-api/v1/dashboard` now includes `retention`: the last 8 weekly sign-up cohorts with the percent of each cohort active in week 0, 1, 2 …

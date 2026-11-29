@@ -46,9 +46,9 @@ database.default.password = 'StrongSecretPasswordHere'
 database.default.DBDriver = MySQLi
 database.default.DBPrefix = ''
 
-# Text-message codes are off until an SMS gateway is connected.
-# Registration does not ask for a code. Password reset by text is closed.
 ```
+
+Text-message codes (password reset, phone verification, phone change) are off by default. An admin turns them on in **Admin → SMS**. The only driver today is `log`, which writes messages to the log and always uses the code `123456`, so it refuses to run when `CI_ENVIRONMENT = production`. On production the switch stays inert until a real gateway driver is added (implement `App\Services\Sms\SmsGateway`). While SMS is off, the app hides "Forgot password?" and phone change, and account deletion uses the password.
 
 Ensure permissions on `api/writable/` are writable by the web server (`chmod -R 775 api/writable`).
 
@@ -98,6 +98,10 @@ Keep `api/app`, `api/writable`, `api/vendor`, and `admin/` outside the public we
 Ensures URL rewriting routes all API requests through `index.php` and protects sensitive directories.
 
 ---
+
+### After uploading new PHP files
+
+LiteSpeed keeps compiled PHP in OPcache, so new files may not take effect until the account's PHP workers restart. Run `pkill -u <cpanel-user> -f lsphp` over SSH (they start again on the next request), or use "Restart PHP" in the hosting panel. Then run `php spark migrate`.
 
 ## 6. Scheduled Cron Jobs (cPanel Crontab)
 

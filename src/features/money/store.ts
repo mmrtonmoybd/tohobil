@@ -1,3 +1,4 @@
+import { monthRange } from '../../lib/displayPrefs';
 import { create } from 'zustand';
 import type {
   Account,
@@ -219,9 +220,7 @@ export const useMoney = create<MoneyState>((set, get) => ({
       repo.getWealthSummary(bookId),
       repo.listExchangeRates(bookId),
     ]);
-    const now = new Date(),
-      from = new Date(now.getFullYear(), now.getMonth(), 1).getTime(),
-      to = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+    const { from, to } = monthRange(new Date());
     const monthlyTotals = await repo.getMonthlyTotals(bookId, from, to);
     const active = new Set(
       accounts.filter((x) => x.include_in_total).map((x) => x.id),

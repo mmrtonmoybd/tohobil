@@ -1,3 +1,5 @@
+import { formatDateTime } from '../../lib/dates';
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../app/identity';
@@ -115,7 +117,7 @@ export function NotificationInboxModal({
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose} role="presentation">
       <div
         className="sheet-container"
@@ -328,7 +330,7 @@ export function NotificationInboxModal({
                       }}
                     >
                       <span>
-                        {item.created_at ? new Date(item.created_at).toLocaleString() : ''}
+                        {item.created_at ? formatDateTime(item.created_at) : ''}
                       </span>
                       {isUnread && (
                         <span
@@ -349,5 +351,5 @@ export function NotificationInboxModal({
         </div>
       </div>
     </div>
-  );
+  , document.body);
 }

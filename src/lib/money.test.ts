@@ -35,3 +35,12 @@ describe('calculator', () => {
     expect(() => calculate('1++2')).toThrow('INVALID_EXPRESSION');
   });
 });
+
+describe('display settings', () => {
+  it('groups and digits follow the settings', () => {
+    expect(formatMinor(12500050, 'BDT', 'bn', { bengaliDigits: null, grouping: 'auto' })).toBe('৳১,২৫,০০০.৫০');
+    expect(formatMinor(12500050, 'BDT', 'bn', { bengaliDigits: false, grouping: 'auto' })).toBe('৳1,25,000.50');
+    expect(formatMinor(12500050, 'BDT', 'en', { bengaliDigits: true, grouping: 'international' })).toBe('৳১২৫,০০০.৫০');
+    expect(formatMinor(12500050, 'USD', 'en', { bengaliDigits: null, grouping: 'auto' })).toBe('$125,000.50');
+  });
+});

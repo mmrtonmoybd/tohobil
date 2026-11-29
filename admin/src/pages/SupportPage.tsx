@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { ServerTable, type ServerColumn } from '../components/ServerTable';
 import { adminFetch } from '../lib/api';
 import { Send } from 'lucide-react';
 
@@ -12,6 +13,7 @@ interface Ticket {
   message: string;
   status: 'new' | 'open' | 'waiting' | 'resolved';
   created_at: string;
+  screenshot_path?: string | null;
 }
 
 interface TicketReply {
@@ -23,31 +25,54 @@ interface TicketReply {
 }
 
 export function SupportPage() {
-  const [tickets, setTickets] = useState<Ticket[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Active ticket conversation
   const [activeTicket, setActiveTicket] = useState<{ ticket: Ticket; replies: TicketReply[] } | null>(null);
   const [replyText, setReplyText] = useState('');
   const [sending, setSending] = useState(false);
 
-  async function loadTickets() {
-    setLoading(true);
-    try {
-      const q = statusFilter ? `?status=${statusFilter}` : '';
-      const res = await adminFetch<{ data: Ticket[] }>(`support${q}`);
-      setTickets(res.data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    loadTickets();
-  }, [statusFilter]);
+  const loadTickets = () => setReloadKey((k) => k + 1);
+  const statusBadge = (status: Ticket['status']) =>
+    `badge ${status === 'new' ? 'badge-danger' : status === 'open' ? 'badge-warning' : status === 'waiting' ? 'badge-info' : 'badge-success'}`;
+  const columns: ServerColumn<Ticket>[] = [
+    {
+      id: 'subject',
+      header: 'Ticket',
+      sortKey: 't.subject',
+      cell: (t) => (
+        <div>
+          <div style={{ fontWeight: 600 }}>{t.subject || 'General inquiry'}{t.screenshot_path ? ' 📎' : ''}</div>
+          <div style={{ fontSize: 12, color: 'var(--admin-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }}>{t.message}</div>
+        </div>
+      ),
+    },
+    {
+      id: 'user',
+      header: 'User',
+      sortKey: 'u.name',
+      cell: (t) => (
+        <div>
+          <div style={{ fontSize: 13 }}>{t.name || 'Anonymous'}</div>
+          <div style={{ fontSize: 11, color: 'var(--admin-muted)' }}>{t.phone || t.email || 'App user'}</div>
+        </div>
+      ),
+    },
+    { id: 'status', header: 'Status', sortKey: 't.status', cell: (t) => <span className={statusBadge(t.status)}>{t.status}</span> },
+    { id: 'created_at', header: 'Created', sortKey: 't.created_at', cell: (t) => new Date(t.created_at.replace(' ', 'T')).toLocaleDateString() },
+    {
+      id: 'actions',
+      header: 'Action',
+      align: 'right',
+      cell: (t) => (
+        <button className="btn-secondary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => void openTicket(t.id)}>
+          View
+        </button>
+      ),
+    },
+  ];
 
   async function openTicket(id: number) {
     try {
@@ -102,6 +127,7 @@ export function SupportPage() {
           </p>
         </div>
 
+        <input className="input-field" style={{ width: 220 }} placeholder="Search tickets" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select
           className="input-field"
           style={{ width: 160 }}
@@ -119,52 +145,15 @@ export function SupportPage() {
       <div style={{ display: 'grid', gridTemplateColumns: activeTicket ? '1fr 1.2fr' : '1fr', gap: 20 }}>
         {/* Tickets Table */}
         <div className="surface-card">
-          <div className="table-container">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Ticket</th>
-                  <th>User / Contact</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                  <th style={{ textAlign: 'right' }}>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr><td colSpan={5} style={{ textAlign: 'center', padding: 24 }}>Loading tickets...</td></tr>
-                ) : tickets.length === 0 ? (
-                  <tr><td colSpan={5} style={{ textAlign: 'center', padding: 24 }}>No tickets found</td></tr>
-                ) : (
-                  tickets.map((t) => (
-                    <tr key={t.id} style={{ background: activeTicket?.ticket.id === t.id ? 'rgba(13, 148, 136, 0.05)' : undefined }}>
-                      <td>
-                        <div style={{ fontWeight: 600 }}>{t.subject || 'General Inquiry'}</div>
-                        <div style={{ fontSize: 12, color: 'var(--admin-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 200 }}>
-                          {t.message}
-                        </div>
-                      </td>
-                      <td>
-                        <div style={{ fontSize: 13 }}>{t.name || 'Anonymous'}</div>
-                        <div style={{ fontSize: 11, color: 'var(--admin-muted)' }}>{t.phone || t.email || 'App user'}</div>
-                      </td>
-                      <td>
-                        <span className={`badge ${t.status === 'new' ? 'badge-danger' : t.status === 'open' ? 'badge-warning' : t.status === 'waiting' ? 'badge-info' : 'badge-success'}`}>
-                          {t.status.toUpperCase()}
-                        </span>
-                      </td>
-                      <td style={{ fontSize: 12 }}>{new Date(t.created_at).toLocaleDateString()}</td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button className="btn-secondary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => openTicket(t.id)}>
-                          View
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <ServerTable
+            endpoint="support"
+            params={{ status: statusFilter, search }}
+            columns={columns}
+            storageKey="support"
+            exportName="support_tickets"
+            reloadKey={reloadKey}
+            emptyText="No tickets found"
+          />
         </div>
 
         {/* Conversation Thread */}
@@ -204,6 +193,15 @@ export function SupportPage() {
                   {activeTicket.ticket.name || 'User'} • {new Date(activeTicket.ticket.created_at).toLocaleString()}
                 </div>
                 <div style={{ fontSize: 13, lineHeight: 1.5 }}>{activeTicket.ticket.message}</div>
+                {activeTicket.ticket.screenshot_path && (
+                  <a href={`/admin-api/v1/support/${activeTicket.ticket.id}/screenshot`} target="_blank" rel="noreferrer">
+                    <img
+                      src={`/admin-api/v1/support/${activeTicket.ticket.id}/screenshot`}
+                      alt="Screenshot from the user"
+                      style={{ marginTop: 8, maxWidth: 180, borderRadius: 8, border: '1px solid var(--admin-border)' }}
+                    />
+                  </a>
+                )}
               </div>
 
               {/* Replies */}

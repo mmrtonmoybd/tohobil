@@ -1,3 +1,4 @@
+import { formatDate } from '../../lib/dates';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   IonButton,
@@ -1536,7 +1537,7 @@ export function AssetsScreen({
                         <strong>1 {r.base} = {r.rate} {r.quote}</strong>
                         <small style={{ display: 'block', color: 'var(--app-muted)', fontSize: '0.75rem' }}>
                           {r.source === 'server' ? t('wealth.serverRate') : t('wealth.manualRate')} •{' '}
-                          {new Date(r.date).toLocaleDateString()}
+                          {formatDate(r.date)}
                         </small>
                       </div>
                       <span

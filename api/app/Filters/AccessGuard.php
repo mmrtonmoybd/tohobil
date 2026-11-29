@@ -99,6 +99,12 @@ class AccessGuard implements FilterInterface
 
         if ($user) {
             $request->authUser = $user;
+            // Retention cohorts count distinct days of use.
+            try {
+                db_connect()->query('INSERT IGNORE INTO user_activity_days (user_id, day) VALUES (?, CURDATE())', [(int)$user['id']]);
+            } catch (\Throwable) {
+                // Before the migration runs there is no table; never block a request for stats.
+            }
             db_connect()->table('auth_tokens')->where('id', $user['token_id'])->update([
                 'last_used_at' => date('Y-m-d H:i:s'),
             ]);

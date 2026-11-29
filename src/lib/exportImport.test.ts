@@ -119,7 +119,7 @@ describe('Export and Import utilities', () => {
       dailyAverageExpense: 200000,
       monthEndForecast: 6000000,
       categories: [
-        { categoryId: 'c1', name: 'Food', icon: 'restaurant', color: '#f59e0b', amount: 3000000, percentage: 50, count: 12 },
+        { categoryId: 'c1', name: 'Food', i18nKey: null, previousAmount: 0, icon: 'restaurant', color: '#f59e0b', amount: 3000000, percentage: 50, count: 12 },
       ],
       tags: [],
       accounts: [],
@@ -133,5 +133,27 @@ describe('Export and Import utilities', () => {
     expect(html).toContain('Savings Rate');
     expect(html).toContain('40%');
     expect(html).toContain('Food');
+  });
+});
+
+describe('csv column mapping', () => {
+  it('finds English and Bangla headers, including our own export', async () => {
+    const { guessCsvMapping } = await import('./exportImport');
+    expect(guessCsvMapping(['Date', 'Amount', 'Description'])).toMatchObject({ date: 'Date', amount: 'Amount', note: 'Description', type: '' });
+    expect(guessCsvMapping(['তারিখ', 'ধরন', 'অ্যাকাউন্ট', 'খাত (ক্যাটাগরি)', 'পরিমাণ'])).toMatchObject({
+      date: 'তারিখ',
+      type: 'ধরন',
+      account: 'অ্যাকাউন্ট',
+      category: 'খাত (ক্যাটাগরি)',
+      amount: 'পরিমাণ',
+    });
+  });
+
+  it('reads the type in either language', async () => {
+    const { csvRowType } = await import('./exportImport');
+    expect(csvRowType('Income', '100')).toBe('income');
+    expect(csvRowType('আয়', '100')).toBe('income');
+    expect(csvRowType('transfer', '100')).toBe('transfer');
+    expect(csvRowType('expense', '100')).toBe('expense');
   });
 });

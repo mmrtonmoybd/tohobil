@@ -310,6 +310,7 @@ export async function downloadAndCacheRemoteFile(
   // Check if already in cache
   const existing = await readLocalFile(relativePath);
   if (existing) {
+    touchCacheEntry(relativePath, existing.size);
     return resolveFileSrc(relativePath);
   }
 
@@ -326,13 +327,75 @@ export async function downloadAndCacheRemoteFile(
 
   const blob = await response.blob();
   await saveLocalFile(relativePath, blob);
+  touchCacheEntry(relativePath, blob.size);
+  await enforceCacheLimit();
   return resolveFileSrc(relativePath);
+}
+
+const CACHE_INDEX_KEY = 'tohobil.cache.index';
+const CACHE_LIMIT_KEY = 'tohobil.cache.limit_mb';
+export const CACHE_LIMIT_CHOICES_MB = [100, 250, 500, 1000] as const;
+type CacheIndex = Record<string, { size: number; at: number }>;
+
+function readCacheIndex(): CacheIndex {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_INDEX_KEY) ?? '{}') as CacheIndex;
+  } catch {
+    return {};
+  }
+}
+
+function writeCacheIndex(index: CacheIndex): void {
+  try {
+    localStorage.setItem(CACHE_INDEX_KEY, JSON.stringify(index));
+  } catch {
+    // Without the index the cache simply is not trimmed this session.
+  }
+}
+
+function touchCacheEntry(path: string, size: number): void {
+  const index = readCacheIndex();
+  index[path] = { size, at: Date.now() };
+  writeCacheIndex(index);
+}
+
+export function getCacheLimitMb(): number {
+  const value = Number(localStorage.getItem(CACHE_LIMIT_KEY));
+  return (CACHE_LIMIT_CHOICES_MB as readonly number[]).includes(value) ? value : 250;
+}
+
+export async function setCacheLimitMb(mb: number): Promise<void> {
+  localStorage.setItem(CACHE_LIMIT_KEY, String(mb));
+  await enforceCacheLimit();
+}
+
+/** Least recently opened downloads to remove so the cache fits the limit. */
+export function cacheEvictions(index: CacheIndex, limitBytes: number): string[] {
+  let total = Object.values(index).reduce((sum, entry) => sum + entry.size, 0);
+  const evict: string[] = [];
+  for (const [path, entry] of Object.entries(index).sort((a, b) => a[1].at - b[1].at)) {
+    if (total <= limitBytes) break;
+    evict.push(path);
+    total -= entry.size;
+  }
+  return evict;
+}
+
+async function enforceCacheLimit(): Promise<void> {
+  const index = readCacheIndex();
+  const evict = cacheEvictions(index, getCacheLimitMb() * 1024 * 1024);
+  for (const path of evict) {
+    await deleteLocalFile(path).catch(() => {});
+    delete index[path];
+  }
+  if (evict.length) writeCacheIndex(index);
 }
 
 /**
  * Clears cached downloads on device.
  */
 export async function clearDownloadedCache(): Promise<void> {
+  writeCacheIndex({});
   if (Capacitor.isNativePlatform()) {
     try {
       await Filesystem.rmdir({

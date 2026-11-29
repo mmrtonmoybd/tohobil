@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" width="432" height="432">
+  <!-- Android 13+ themed icon: one solid shape, the system tints it. The Taka sign is cut out of the wallet. -->
+  <defs>
+    <mask id="takaCut">
+      <rect width="432" height="432" fill="#fff" />
+      <g transform="translate(36.8 30) scale(0.7)" fill="none" stroke="#000" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 192 222 C 192 196 228 190 240 214 L 240 318 C 240 352 296 356 302 320 C 306 296 282 290 270 306" />
+        <path d="M 204 262 L 290 262" />
+      </g>
+    </mask>
+  </defs>
+  <g fill="#fff" mask="url(#takaCut)">
+    <rect x="104" y="142" width="224" height="156" rx="26" />
+    <path d="M 272 192 L 316 192 C 328 192 338 202 338 214 C 338 226 328 236 316 236 L 272 236 Z" />
+  </g>
+</svg>

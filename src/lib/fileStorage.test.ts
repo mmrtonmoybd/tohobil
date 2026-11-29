@@ -71,3 +71,17 @@ describe('fileStorage', () => {
     await deleteLocalFile(mainPath);
   });
 });
+
+describe('download cache limit', () => {
+  it('removes the least recently opened files until the cache fits', async () => {
+    const { cacheEvictions } = await import('./fileStorage');
+    const index = {
+      a: { size: 40, at: 3 },
+      b: { size: 40, at: 1 },
+      c: { size: 40, at: 2 },
+    };
+    expect(cacheEvictions(index, 100)).toEqual(['b']);
+    expect(cacheEvictions(index, 40)).toEqual(['b', 'c']);
+    expect(cacheEvictions(index, 500)).toEqual([]);
+  });
+});

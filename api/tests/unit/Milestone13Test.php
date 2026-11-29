@@ -171,6 +171,12 @@ final class Milestone13Test extends CIUnitTestCase
         $this->assertEmpty($editorPushResult['conflicts']['transactions'] ?? []);
         $this->assertNotEmpty($editorPushResult['accepted']['transactions'] ?? []);
 
+        // 7b. Both sides pull the shared book's rows, whoever wrote them
+        $ownerPull = $sync->pull($ownerId, 0);
+        $this->assertContains($txId, array_column($ownerPull['changes']['transactions'], 'id'));
+        $memberPull = $sync->pull($collaboratorId, 0);
+        $this->assertContains($bookId, array_column($memberPull['changes']['books'], 'id'));
+
         // 8. Test PushService alert dispatch
         $push = new PushService($db);
         $inviteNotice = $push->notifySharedBookInvite($ownerId, 'Owner', $collaboratorPhone, 'Family Budget');

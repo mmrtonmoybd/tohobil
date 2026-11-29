@@ -1,3 +1,4 @@
+import { appConfig } from './config';
 import { SecureStorage } from '@aparajita/capacitor-secure-storage';
 import { Device } from '@capacitor/device';
 import { Capacitor } from '@capacitor/core';
@@ -16,7 +17,8 @@ export interface User {
   photo_path: string | null;
   status: string;
   status_reason: string | null;
-  marketing_push_opt_in?: boolean;
+  marketing_push_opt_in?: boolean | number | string;
+  phone_verified_at?: string | null;
 }
 
 export type AccessCode =
@@ -107,7 +109,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
     'X-Device-Id': deviceUid,
     'X-Installation-Id': installId,
-    'X-App-Version': '0.1.0',
+    'X-App-Version': appConfig.version,
     ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
     ...(init.headers as Record<string, string>),

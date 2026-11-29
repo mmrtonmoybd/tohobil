@@ -155,6 +155,6 @@ class Identity
 
     public static function publicUser(array $user): array
     {
-        return array_intersect_key($user, array_flip(['id','phone','name','email','occupation','birth_date','city','country','currency','language','status','status_reason','photo_path','marketing_push_opt_in']));
+        return array_intersect_key($user, array_flip(['id','phone','phone_verified_at','name','email','occupation','birth_date','city','country','currency','language','status','status_reason','photo_path','marketing_push_opt_in']));
     }
 }

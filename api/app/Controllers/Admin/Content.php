@@ -77,4 +77,46 @@ class Content extends AdminApiController
         $this->audit('faq_deleted', "faq:{$id}");
         return $this->ok(['status' => 'ok', 'message' => 'FAQ article deleted']);
     }
+
+    private const LEGAL_KEYS = ['privacy' => 'legal_privacy_html', 'terms' => 'legal_terms_html'];
+
+    /** Current privacy and terms pages. Empty means the bundled copy is served. */
+    public function legalIndex()
+    {
+        $db = db_connect();
+        $pages = [];
+        foreach (self::LEGAL_KEYS as $page => $key) {
+            $row = $db->table('app_config')->select('config_value')->where('config_key', $key)->get()->getRowArray();
+            $custom = (string)($row['config_value'] ?? '');
+            $pages[$page] = [
+                'html'    => $custom !== '' ? $custom : (string)file_get_contents(APPPATH . "Views/web/legal/{$page}.html"),
+                'custom'  => $custom !== '',
+                'url'     => base_url($page),
+            ];
+        }
+
+        return $this->ok(['pages' => $pages]);
+    }
+
+    /** Publishes a page. Send an empty html to go back to the bundled copy. */
+    public function legalUpdate()
+    {
+        $input = $this->input();
+        $page = (string)($input['page'] ?? '');
+        if (!isset(self::LEGAL_KEYS[$page])) {
+            return $this->fail('VALIDATION_ERROR', 'page must be privacy or terms', 422);
+        }
+        $html = (string)($input['html'] ?? '');
+        if (strlen($html) > 500000) {
+            return $this->fail('VALIDATION_ERROR', 'Page is too large', 422);
+        }
+        db_connect()->table('app_config')->replace([
+            'config_key'   => self::LEGAL_KEYS[$page],
+            'config_value' => $html,
+            'updated_at'   => date('Y-m-d H:i:s'),
+        ]);
+        $this->audit('legal_page_updated', $page, ['length' => strlen($html)]);
+
+        return $this->ok(['status' => 'ok']);
+    }
 }

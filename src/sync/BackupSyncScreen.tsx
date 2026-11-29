@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/dates';
 import React, { useEffect, useState } from 'react';
 import {
   IonButton,
@@ -43,7 +44,7 @@ export const BackupSyncScreen: React.FC = () => {
     if (mins < 60) return `${mins}m ago`;
     const hours = Math.floor(mins / 60);
     if (hours < 24) return `${hours}h ago`;
-    return new Date(timestamp).toLocaleDateString();
+    return formatDate(timestamp);
   };
 
   const getStatusBadge = () => {

@@ -329,3 +329,38 @@ export async function shareOrPrintReportPdf(
     }
   }
 }
+
+export type CsvField = 'date' | 'amount' | 'type' | 'account' | 'category' | 'note';
+export type CsvMapping = Record<CsvField, string>;
+export const CSV_FIELDS: CsvField[] = ['date', 'amount', 'type', 'account', 'category', 'note'];
+
+const SYNONYMS: Record<CsvField, string[]> = {
+  date: ['date', 'occurred_at', 'time', 'তারিখ'],
+  amount: ['amount', 'value', 'taka', 'পরিমাণ', 'টাকা'],
+  type: ['type', 'kind', 'ধরন'],
+  account: ['account', 'wallet', 'method', 'অ্যাকাউন্ট'],
+  category: ['category', 'খাত', 'খাত (ক্যাটাগরি)'],
+  note: ['note', 'description', 'details', 'memo', 'নোট', 'বিবরণ'],
+};
+
+/** Best guess of which CSV column holds each field; '' when none fits. */
+export function guessCsvMapping(headers: string[]): CsvMapping {
+  const lower = headers.map((h) => h.toLowerCase().trim());
+  const mapping = {} as CsvMapping;
+  for (const field of CSV_FIELDS) {
+    const exact = lower.findIndex((h) => SYNONYMS[field].includes(h));
+    const partial = exact >= 0 ? exact : lower.findIndex((h) => SYNONYMS[field].some((s) => h.includes(s)));
+    mapping[field] = partial >= 0 ? headers[partial] : '';
+  }
+  return mapping;
+}
+
+/** Reads income/expense/transfer from English or Bangla words, or from the amount's sign. */
+export function csvRowType(rawType: string, rawAmount: string): 'income' | 'expense' | 'transfer' {
+  const value = rawType.toLowerCase().trim();
+  if (/^(income|credit|in|deposit|received)$|আয়|জমা/.test(value)) return 'income';
+  if (/transfer|ট্রান্সফার|স্থানান্তর/.test(value)) return 'transfer';
+  if (value) return 'expense';
+  // No type column: an explicit "+" means money in, anything else is spending.
+  return rawAmount.trim().startsWith('+') ? 'income' : 'expense';
+}

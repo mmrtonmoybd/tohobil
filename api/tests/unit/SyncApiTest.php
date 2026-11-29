@@ -415,9 +415,20 @@ final class SyncApiTest extends CIUnitTestCase
         $tagId = '018f0000-0000-7000-8000-000000000051';
         $now = (int)(microtime(true) * 1000);
 
-        // Create tag
+        // Create the book and tag
         $this->invokeSync('push', [
             'changes' => [
+                'books' => [
+                    [
+                        'id' => $bookId,
+                        'name' => 'Soft delete book',
+                        'icon' => 'wallet',
+                        'color' => '#14b8a6',
+                        'currency' => 'BDT',
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ],
+                ],
                 'tags' => [
                     [
                         'id' => $tagId,

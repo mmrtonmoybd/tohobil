@@ -27,11 +27,17 @@ class Support extends AdminApiController
                 ->groupEnd();
         }
 
+        [$sort, $dir] = $this->sortFrom(['t.id', 't.status', 't.subject', 't.created_at', 'u.name'], 't.id');
+        if ($this->wantsCsv()) {
+            $rows = (clone $query)->orderBy($sort, $dir)->limit(50000)->get()->getResultArray();
+            return $this->csv('support_tickets', $rows, ['id', 'user_id', 'user_name', 'user_phone', 'subject', 'message', 'status', 'created_at']);
+        }
+
         $page = max(1, (int)$this->request->getGet('page'));
         $perPage = min(100, max(10, (int)$this->request->getGet('per_page') ?: 20));
 
         $total = (clone $query)->countAllResults();
-        $tickets = $query->orderBy('t.id', 'DESC')
+        $tickets = $query->orderBy($sort, $dir)
             ->limit($perPage, ($page - 1) * $perPage)
             ->get()
             ->getResultArray();
@@ -73,6 +79,23 @@ class Support extends AdminApiController
             'ticket'  => $ticket,
             'replies' => $replies,
         ]);
+    }
+
+    /** The screenshot a person attached to their own feedback. */
+    public function screenshot($id)
+    {
+        $ticket = db_connect()->table('support_tickets')->select('screenshot_path')->where('id', (int)$id)->get()->getRowArray();
+        $path = $ticket['screenshot_path'] ?? null;
+        $full = $path ? WRITEPATH . 'uploads/support/' . basename($path) : null;
+        if (!$full || !is_file($full)) {
+            return $this->fail('NOT_FOUND', 'No screenshot', 404);
+        }
+        $this->audit('support_screenshot_viewed', "ticket:{$id}");
+
+        return $this->response
+            ->setHeader('Content-Type', 'image/jpeg')
+            ->setHeader('Cache-Control', 'private, no-store')
+            ->setBody((string)file_get_contents($full));
     }
 
     public function reply($id)

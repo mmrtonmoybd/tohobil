@@ -5,6 +5,7 @@ import { FilePicker } from '@capawesome/capacitor-file-picker';
 import { Capacitor } from '@capacitor/core';
 import type { Attachment, AttachmentEntityType } from '../db/types';
 import {
+  deleteLocalFile,
   processAndSaveAttachment,
   resolveFileSrc,
   downloadAndCacheRemoteFile,
@@ -40,6 +41,7 @@ export function AttachmentPicker({
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
   const [processing, setProcessing] = useState(false);
+  const [notice, setNotice] = useState('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -63,9 +65,17 @@ export function AttachmentPicker({
 
   const handleProcessFile = async (file: File | Blob, originalName: string) => {
     setProcessing(true);
+    setNotice('');
     try {
       const attId = uuidv7();
       const processed = await processAndSaveAttachment(attId, file, originalName);
+
+      if (attachments.some((a) => a.sha256 === processed.sha256)) {
+        await deleteLocalFile(processed.localPath);
+        await deleteLocalFile(processed.thumbLocalPath);
+        setNotice(t('vault.alreadyAttached'));
+        return;
+      }
 
       const newAtt = await createAttachment({
         id: attId,
@@ -177,6 +187,7 @@ export function AttachmentPicker({
 
   return (
     <div className="attachment-picker-container" style={{ margin: '8px 0' }}>
+      {notice && <p className="section-note" role="status">{notice}</p>}
       {/* Hidden inputs for web fallbacks */}
       <input
         type="file"

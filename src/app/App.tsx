@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Navigate,
   Route,
@@ -11,6 +11,8 @@ import {
   IonApp,
   IonButton,
   IonContent,
+  IonRefresher,
+  IonRefresherContent,
   IonHeader,
   IonModal,
   IonPage,
@@ -58,6 +60,10 @@ import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { AppLockOverlay } from '../features/security/AppLockOverlay';
 import { InAppReviewModal } from '../features/polish/InAppReviewModal';
 import { InAppUpdateBanner } from '../features/polish/InAppUpdateBanner';
+import { FeedbackScreen, HelpScreen, SupportTicketsScreen } from '../features/support/SupportScreens';
+import { PushPermissionSheet } from '../features/notifications/PushPermissionSheet';
+import { QuickSetup } from '../features/onboarding/QuickSetup';
+import { needsQuickSetup } from '../features/onboarding/quickSetupState';
 import { syncFeatureFlags } from '../lib/featureFlags';
 import {
   recordPositiveMoment,
@@ -103,12 +109,32 @@ const moreItems = [
   ['notifications', 'notifications', '#10b981'],
   ['backup', 'cloud_sync', '#14b8a6'],
   ['settings', 'settings', '#64748b'],
+  ['help', 'help', '#0ea5e9'],
+  ['feedback', 'feedback', '#f97316'],
+  ['support', 'support_agent', '#0ea5e9'],
 ] as const;
 const moreGroups = [
   { title: 'groupEveryday', keys: ['accounts', 'people', 'budgets', 'goals', 'bills', 'reports'] },
   { title: 'groupExtra', keys: ['tools', 'assets', 'documents', 'categories', 'books'] },
   { title: 'groupPhone', keys: ['profile', 'settings'] },
 ] as const;
+/** Pull down to sync now; the only visible sync gesture outside Settings. */
+function PullToSync() {
+  return (
+    <IonRefresher
+      slot="fixed"
+      onIonRefresh={(event) => {
+        void syncEngine
+          .sync()
+          .catch(() => false)
+          .then(() => useMoney.getState().refresh())
+          .finally(() => event.detail.complete());
+      }}
+    >
+      <IonRefresherContent />
+    </IonRefresher>
+  );
+}
 function PageHeader({
   title,
   back = false,
@@ -151,6 +177,7 @@ function Home({
   return (
     <IonPage>
       <IonContent className="shell-content">
+        <PullToSync />
         <MoneyHome
           onAdd={onAdd}
           onAccounts={onAccounts}
@@ -179,6 +206,7 @@ function TransactionsPage({
   return (
     <IonPage>
       <IonContent className="shell-content tab-root">
+        <PullToSync />
         <TransactionsScreen
           onAdd={onAdd}
           onEdit={onEdit}
@@ -193,6 +221,7 @@ function DebtsPage({ onToast }: { onToast: (message: string) => void }) {
   return (
     <IonPage>
       <IonContent className="shell-content tab-root">
+        <PullToSync />
         <Suspense fallback={null}>
           <DebtsScreen onToast={onToast} />
         </Suspense>
@@ -235,6 +264,9 @@ function More() {
               </div>
             </section>
           ))}
+          <p className="app-credit">
+            {t('settings.developedBy')} <strong>{t('settings.developerName')}</strong>
+          </p>
         </div>
       </IonContent>
     </IonPage>
@@ -279,6 +311,17 @@ function Detail({
   if (item === 'assets') return <AssetsScreen onToast={onToast} />;
   if (item === 'reports') return <ReportsScreen onToast={onToast} />;
   if (item === 'tools') return <ToolsScreen onToast={onToast} />;
+  const subPage = (content: ReactNode) => (
+    <IonPage>
+      <PageHeader title={label} back />
+      <IonContent className="shell-content">
+        <div className="page-pad">{content}</div>
+      </IonContent>
+    </IonPage>
+  );
+  if (item === 'help') return subPage(<HelpScreen onFeedback={() => navigate('/tabs/more/feedback')} />);
+  if (item === 'feedback') return subPage(<FeedbackScreen onToast={onToast} onSent={() => navigate('/tabs/more/support', { replace: true })} />);
+  if (item === 'support') return subPage(<SupportTicketsScreen onNew={() => navigate('/tabs/more/feedback')} />);
   if (item === 'settings') return <SettingsScreen theme={theme} setTheme={setTheme} accent={accent} setAccent={setAccent} user={user} onToast={onToast} onLogout={onLogout} />;
   return (
     <IonPage>
@@ -354,6 +397,10 @@ function Shell({user,onUpdate,onLogout}:{user:User;onUpdate:(user:User)=>void;on
   const [editId, setEditId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [undo, setUndo] = useState<(() => void) | null>(null);
+  const moneyReady = useMoney((s) => s.ready);
+  const setupNeeded = useMoney((s) => s.ready && needsQuickSetup(s));
+  const [setupHidden, setSetupHidden] = useState(false);
+  const setupOpen = setupNeeded && !setupHidden;
   const showToast = (text: string, action?: () => void) => {
     setMessage(text);
     setUndo(() => action ?? null);
@@ -655,6 +702,8 @@ function Shell({user,onUpdate,onLogout}:{user:User;onUpdate:(user:User)=>void;on
         onFeedback={() => navigate('/tabs/more/settings')}
       />
       <AppLockOverlay />
+      {setupOpen && <QuickSetup onDone={() => setSetupHidden(true)} />}
+      {moneyReady && !setupOpen && <PushPermissionSheet onToast={showToast} />}
     </>
   );
 }
@@ -689,6 +738,7 @@ export default function App() {
         const userId = String(result.user.id);
         setCurrentUserId(userId);
         await alignEmptyBookCurrency(userId, result.user.currency || 'BDT').catch(() => {});
+        await useMoney.getState().refresh();
         updateUser(result.user);
         syncEngine.start();
         void registerDevice().catch(() => {});
@@ -758,6 +808,7 @@ export default function App() {
       const userId = String(value.id);
       await migrateLocalUser(userId);
       await alignEmptyBookCurrency(userId, value.currency || 'BDT').catch(() => {});
+      await useMoney.getState().refresh();
       updateUser(value);
       void registerDevice().catch(() => {});
       await syncEngine.restoreOnLogin();
